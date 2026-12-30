@@ -1,0 +1,1 @@
+Trigger temporal para compilar y validar la rama de inicialización. Este archivo se retirará al finalizar la validación.
