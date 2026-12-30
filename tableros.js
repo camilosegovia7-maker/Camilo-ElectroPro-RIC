@@ -4,13 +4,16 @@
 /* =========================================================
    CAMILO ELECTRICPRO RIC
    MODULO DE DISEÑO Y ADMINISTRACION DE TABLEROS
-   VERSION 5.1.0
+   VERSION 5.2.0
    ========================================================= */
 
 (function () {
 
-  const VERSION = "5.1.0";
+  const VERSION = "5.2.0";
   const STORAGE_KEY = "electricpro_tableros";
+
+  let iniciado = false;
+  let eventosConfigurados = false;
 
   function nuevoId() {
     return window.crypto && window.crypto.randomUUID
@@ -34,13 +37,24 @@
     })[c]);
   }
 
+  function copiarObjeto(objeto) {
+    return JSON.parse(JSON.stringify(objeto));
+  }
+
   function cargar() {
     try {
       const datos = JSON.parse(
         localStorage.getItem(STORAGE_KEY) || "[]"
       );
 
-      return Array.isArray(datos) ? datos : [];
+      return Array.isArray(datos)
+        ? datos.filter(t =>
+            t &&
+            typeof t === "object" &&
+            Array.isArray(t.componentes) &&
+            Array.isArray(t.circuitos)
+          )
+        : [];
 
     } catch (error) {
       console.error("Error al cargar tableros:", error);
@@ -59,9 +73,7 @@
           STORAGE_KEY,
           JSON.stringify(this.proyectos)
         );
-
         return true;
-
       } catch (error) {
         console.error("Error al guardar tableros:", error);
         return false;
@@ -132,16 +144,18 @@
       });
 
       if (cambios.tension !== undefined) {
-        tablero.tension = numero(
-          cambios.tension,
-          tablero.tension
-        );
+        const tension = numero(cambios.tension, -1);
+
+        if (tension <= 0) {
+          throw new Error("La tensión debe ser positiva.");
+        }
+
+        tablero.tension = tension;
       }
 
       tablero.fechaActualizacion = new Date().toISOString();
 
       this.guardar();
-
       return tablero;
     },
 
@@ -155,6 +169,7 @@
       const polos = numero(componente.polos, 0);
 
       if (
+        !Number.isInteger(cantidad) ||
         cantidad < 1 ||
         corriente < 0 ||
         polos < 0
@@ -179,7 +194,6 @@
       tablero.fechaActualizacion = new Date().toISOString();
 
       this.guardar();
-
       return true;
     },
 
@@ -201,7 +215,6 @@
       tablero.fechaActualizacion = new Date().toISOString();
 
       this.guardar();
-
       return true;
     },
 
@@ -229,7 +242,6 @@
       tablero.fechaActualizacion = new Date().toISOString();
 
       this.guardar();
-
       return true;
     },
 
@@ -251,7 +263,6 @@
       tablero.fechaActualizacion = new Date().toISOString();
 
       this.guardar();
-
       return true;
     },
 
@@ -267,19 +278,19 @@
       };
 
       if (
-        Object.values(dimensiones).some(v => v < 0)
+        Object.values(dimensiones).some(v =>
+          !Number.isFinite(v) || v <= 0
+        )
       ) {
         throw new Error(
-          "Las dimensiones deben ser valores positivos."
+          "Todas las dimensiones deben ser mayores que cero."
         );
       }
 
       tablero.dimensiones = dimensiones;
-
       tablero.fechaActualizacion = new Date().toISOString();
 
       this.guardar();
-
       return true;
     },
 
@@ -299,6 +310,34 @@
       };
     },
 
+    duplicar(id) {
+
+      const original = this.buscar(id);
+      if (!original) return false;
+
+      const copia = copiarObjeto(original);
+
+      copia.id = nuevoId();
+      copia.nombre = original.nombre + " - Copia";
+      copia.fechaCreacion = new Date().toISOString();
+      copia.fechaActualizacion = new Date().toISOString();
+
+      copia.componentes = copia.componentes.map(c => ({
+        ...c,
+        id: nuevoId()
+      }));
+
+      copia.circuitos = copia.circuitos.map(c => ({
+        ...c,
+        id: nuevoId()
+      }));
+
+      this.proyectos.push(copia);
+      this.guardar();
+
+      return copia;
+    },
+
     eliminar(id) {
 
       const anterior = this.proyectos.length;
@@ -312,7 +351,6 @@
       }
 
       this.guardar();
-
       return true;
     },
 
@@ -344,7 +382,15 @@
 
       this.proyectos = validos.map(t => ({
         ...t,
-        id: t.id || nuevoId(),
+        id: nuevoId(),
+        componentes: t.componentes.map(c => ({
+          ...c,
+          id: nuevoId()
+        })),
+        circuitos: t.circuitos.map(c => ({
+          ...c,
+          id: nuevoId()
+        })),
         dimensiones: t.dimensiones || {
           ancho: 0,
           alto: 0,
@@ -353,9 +399,13 @@
       }));
 
       this.guardar();
+      renderizar();
 
       return this.proyectos;
-    }
+    },
+
+    renderizar,
+    iniciar
   };
 
   function elemento(id) {
@@ -382,9 +432,7 @@
       !alimentacion ||
       !cantidad
     ) {
-      alert(
-        "No se encontraron todos los campos del diseño."
-      );
+      alert("No se encontraron todos los campos del diseño.");
       return;
     }
 
@@ -396,7 +444,7 @@
       numeroCircuitos > 200
     ) {
       alert(
-        "Indica una cantidad válida de circuitos entre 1 y 200."
+        "Indica una cantidad válida entre 1 y 200 circuitos."
       );
       return;
     }
@@ -423,37 +471,24 @@
           potencia: 0
         }
       );
+
     }
 
     if (resultado) {
 
       resultado.innerHTML = `
         <h3>Tablero creado correctamente</h3>
-
-        <p><strong>Tipo:</strong>
-        ${seguro(tablero.tipo)}</p>
-
-        <p><strong>Modo:</strong>
-        ${seguro(tablero.modo)}</p>
-
-        <p><strong>Sistema:</strong>
-        ${seguro(tablero.sistema)}</p>
-
-        <p><strong>Alimentación:</strong>
-        ${seguro(tablero.alimentacion)}</p>
-
-        <p><strong>Circuitos creados:</strong>
-        ${numeroCircuitos}</p>
-
-        <p><strong>Identificador:</strong>
-        ${seguro(tablero.id)}</p>
-
-        <p>El diseño queda guardado para continuar su edición.</p>
-
-        <p><strong>Importante:</strong>
-        Las protecciones, conductores, distribución de fases
-        y dimensiones deben calcularse y verificarse antes
-        de ejecutar la instalación.</p>
+        <p><strong>Tipo:</strong> ${seguro(tablero.tipo)}</p>
+        <p><strong>Modo:</strong> ${seguro(tablero.modo)}</p>
+        <p><strong>Sistema:</strong> ${seguro(tablero.sistema)}</p>
+        <p><strong>Alimentación:</strong> ${seguro(tablero.alimentacion)}</p>
+        <p><strong>Circuitos:</strong> ${numeroCircuitos}</p>
+        <p><strong>Identificador:</strong> ${seguro(tablero.id)}</p>
+        <p>El tablero está guardado para continuar su edición.</p>
+        <p><strong>Importante:</strong> Las protecciones,
+        conductores, distribución de fases y dimensiones
+        deben calcularse y verificarse antes de ejecutar
+        la instalación.</p>
       `;
     }
 
@@ -463,7 +498,7 @@
   }
 
   /* =========================================================
-     MOSTRAR TABLEROS GUARDADOS
+     MOSTRAR TABLEROS
      ========================================================= */
 
   function renderizar() {
@@ -475,10 +510,8 @@
     const tableros = TablerosElectricPro.listar();
 
     if (!tableros.length) {
-
       contenedor.innerHTML =
         "<p>No hay tableros guardados.</p>";
-
       return;
     }
 
@@ -496,29 +529,35 @@
             ${seguro(t.tipo)} · ${seguro(t.sistema)}
           </p>
 
-          <p>
-            Tensión: ${seguro(t.tension)} V
-          </p>
+          <p>Tensión: ${seguro(t.tension)} V</p>
 
-          <p>
-            Circuitos: ${t.circuitos.length}
-          </p>
+          <p>Circuitos: ${t.circuitos.length}</p>
 
-          <p>
-            Componentes: ${t.componentes.length}
-          </p>
+          <p>Componentes: ${t.componentes.length}</p>
 
-          <button
-            type="button"
-            data-ver-tablero="${seguro(t.id)}">
-            Ver detalles
-          </button>
+          <div class="actions">
 
-          <button
-            type="button"
-            data-eliminar-tablero="${seguro(t.id)}">
-            Eliminar
-          </button>
+            <button
+              type="button"
+              data-ver-tablero="${seguro(t.id)}">
+              Ver detalles
+            </button>
+
+            <button
+              type="button"
+              class="secondary"
+              data-duplicar-tablero="${seguro(t.id)}">
+              Duplicar
+            </button>
+
+            <button
+              type="button"
+              class="gold"
+              data-eliminar-tablero="${seguro(t.id)}">
+              Eliminar
+            </button>
+
+          </div>
 
           <div id="detalle-${seguro(t.id)}"></div>
 
@@ -527,7 +566,6 @@
       `).join("")}
 
     `;
-
   }
 
   /* =========================================================
@@ -544,16 +582,21 @@
 
     if (!destino) return;
 
+    const d = tablero.dimensiones || {};
+
     destino.innerHTML = `
 
       <h4>Detalle del tablero</h4>
 
-      <p>
-        Modo: ${seguro(tablero.modo)}
-      </p>
+      <p>Modo: ${seguro(tablero.modo)}</p>
+
+      <p>Alimentación: ${seguro(tablero.alimentacion)}</p>
 
       <p>
-        Alimentación: ${seguro(tablero.alimentacion)}
+        Dimensiones:
+        ${numero(d.ancho)} ×
+        ${numero(d.alto)} ×
+        ${numero(d.profundidad)} mm
       </p>
 
       <h5>Circuitos</h5>
@@ -563,7 +606,8 @@
           ? tablero.circuitos.map(c => `
               <p>
                 ${seguro(c.nombre)} —
-                ${seguro(c.tipo)}
+                ${seguro(c.tipo)} —
+                ${numero(c.potencia)} W
               </p>
             `).join("")
           : "<p>Sin circuitos.</p>"
@@ -578,25 +622,40 @@
                 ${seguro(c.nombre)} —
                 ${seguro(c.marca)}
                 ${seguro(c.modelo)}
+                · Polos: ${numero(c.polos)}
+                · Corriente: ${numero(c.corriente)} A
                 · Cantidad: ${numero(c.cantidad)}
               </p>
             `).join("")
           : "<p>Sin componentes registrados.</p>"
       }
 
+      <p>
+        <strong>Observaciones:</strong>
+        ${seguro(tablero.observaciones || "Sin observaciones")}
+      </p>
+
     `;
   }
 
   /* =========================================================
-     EVENTOS DE BOTONES
+     EVENTOS
      ========================================================= */
 
   function configurarEventos() {
+
+    if (eventosConfigurados) return;
+
+    eventosConfigurados = true;
 
     document.addEventListener("click", function (evento) {
 
       const ver = evento.target.closest(
         "[data-ver-tablero]"
+      );
+
+      const duplicar = evento.target.closest(
+        "[data-duplicar-tablero]"
       );
 
       const eliminar = evento.target.closest(
@@ -607,9 +666,22 @@
 
         evento.preventDefault();
 
-        mostrarDetalle(
-          ver.dataset.verTablero
+        mostrarDetalle(ver.dataset.verTablero);
+        return;
+      }
+
+      if (duplicar) {
+
+        evento.preventDefault();
+
+        const copia = TablerosElectricPro.duplicar(
+          duplicar.dataset.duplicarTablero
         );
+
+        if (copia) {
+          renderizar();
+          alert("Tablero duplicado correctamente.");
+        }
 
         return;
       }
@@ -625,7 +697,6 @@
         }
 
         TablerosElectricPro.eliminar(id);
-
         renderizar();
       }
 
@@ -650,14 +721,22 @@
 
   function iniciar() {
 
-    configurarEventos();
+    if (iniciado) {
+      renderizar();
+      return true;
+    }
 
+    iniciado = true;
+
+    configurarEventos();
     renderizar();
 
     console.log(
       "Camilo ElectricPro RIC: módulo de tableros iniciado. Versión " +
       VERSION
     );
+
+    return true;
   }
 
   if (document.readyState === "loading") {
