@@ -1,9 +1,9 @@
 "use strict";
 
-// CAMILO ELECTROPRO RIC
+// CAMILO ElectricPro RIC
 // Gestión de materiales y presupuestos
 
-const MaterialesElectroPro = {
+const MaterialesElectricPro = {
 
   listas: [],
 
