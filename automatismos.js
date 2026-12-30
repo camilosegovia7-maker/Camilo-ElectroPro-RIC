@@ -1,9 +1,9 @@
 "use strict";
 
-// CAMILO ELECTROPRO RIC
+// CAMILO ElectricPro RIC
 // Módulo de automatismos para portones
 
-const AutomatismosElectroPro = {
+const AutomatismosElectricPro = {
 
   equipos: [],
 
@@ -74,4 +74,4 @@ const AutomatismosElectroPro = {
 
 };
 
-window.AutomatismosElectroPro = AutomatismosElectroPro;
+window.AutomatismosElectricPro = AutomatismosElectricPro;
