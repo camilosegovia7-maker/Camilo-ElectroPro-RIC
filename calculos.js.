@@ -1,6 +1,6 @@
 "use strict";
 
-// CAMILO ELECTROPRO RIC
+// CAMILO ElectricPro RIC
 // Módulo de cálculos eléctricos
 
 const CalculosElectricos = {
