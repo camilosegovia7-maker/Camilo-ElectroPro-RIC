@@ -57,8 +57,9 @@
   }
 
   function cargar() {
+    let datos;
     try {
-      const datos = JSON.parse(
+      datos = JSON.parse(
         localStorage.getItem(STORAGE_KEY) || "null"
       );
 
