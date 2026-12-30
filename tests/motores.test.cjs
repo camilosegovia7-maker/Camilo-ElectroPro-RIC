@@ -5,6 +5,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
+const { URL } = require("node:url");
 
 const source = fs.readFileSync(
   path.join(__dirname, "..", "motores.js"),
@@ -37,6 +38,7 @@ function crearEntorno(datosIniciales = []) {
       getElementById() { return null; }
     },
     localStorage,
+    URL,
     console: { error() {}, warn() {}, log() {} },
     alert() {},
     confirm() { return true; }
