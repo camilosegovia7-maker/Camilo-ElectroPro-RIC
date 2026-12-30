@@ -1,234 +1,509 @@
 
+Escritura
 /* =====================================================
    CAMILO ELECTRICPRO RIC
    MODULO DE MOTORES DE PORTONES
-   Identificacion y asistencia tecnica
+   Biblioteca, identificacion y asistencia tecnica
    ===================================================== */
 
+"use strict";
+
 const MotoresPortones = {
+  version: "2.0.0",
+  ultimaActualizacion: "30-12-2026",
 
-    version: "1.0.0",
+  fabricantes: [
+    "FAAC", "CAME", "BFT", "Nice",
+    "PPA", "Centurion", "Motorline", "Otros"
+  ],
 
-    ultimaActualizacion: "30-12-2026",
+  equipos: [],
 
-    equipos: [],
+  buscarMotor(marca = "", modelo = "") {
+    const m = marca.toLowerCase().trim();
+    const mo = modelo.toLowerCase().trim();
 
-    fabricantes: [
-        "FAAC",
-        "CAME",
-        "BFT",
-        "Nice",
-        "PPA",
-        "Centurion",
-        "Motorline",
-        "Otros"
-    ],
+    return this.equipos.filter(e =>
+      e.marca.toLowerCase().includes(m) &&
+      e.modelo.toLowerCase().includes(mo)
+    );
+  },
 
-    buscarMotor: function (marca, modelo) {
-        return this.equipos.filter(equipo =>
-            equipo.marca.toLowerCase().includes(
-                marca.toLowerCase()
-            ) &&
-            equipo.modelo.toLowerCase().includes(
-                modelo.toLowerCase()
-            )
-        );
-    },
-
-    registrarMotor: function (datos) {
-
-        if (!datos.marca || !datos.modelo) {
-            throw new Error(
-                "Debe ingresar marca y modelo."
-            );
-        }
-
-        const motor = {
-            id: Date.now(),
-            marca: datos.marca,
-            modelo: datos.modelo,
-            tipo: datos.tipo || "No especificado",
-            tension: datos.tension || "No especificada",
-            potencia: datos.potencia || "No especificada",
-            manual: datos.manual || null,
-            observaciones: datos.observaciones || ""
-        };
-
-        this.equipos.push(motor);
-
-        return motor;
-    },
-
-    consultarMotor: function (id) {
-        return this.equipos.find(
-            equipo => equipo.id === id
-        ) || null;
-    },
-
-    identificarPlaca: function (datos) {
-        return {
-            marca: datos.marca || "No identificada",
-            modelo: datos.modelo || "No identificado",
-            tension: datos.tension || "No identificada",
-            potencia: datos.potencia || "No identificada",
-            frecuencia: datos.frecuencia || "No identificada",
-            advertencia:
-                "Verificar los datos con la placa original y el manual del fabricante."
-        };
-    },
-
-    asistenciaProgramacion: function (motor) {
-
-        if (!motor || !motor.marca || !motor.modelo) {
-            return {
-                disponible: false,
-                mensaje: "Identifique primero la marca y el modelo."
-            };
-        }
-
-        return {
-            disponible: false,
-            marca: motor.marca,
-            modelo: motor.modelo,
-            mensaje:
-                "Se requiere documentación técnica específica del fabricante para entregar instrucciones verificadas."
-        };
-    },
-
-    listarFabricantes: function () {
-        return [...this.fabricantes];
+  registrarMotor(datos) {
+    if (!datos.marca || !datos.modelo) {
+      throw new Error("Debes ingresar marca y modelo.");
     }
 
+    const motor = {
+      id: Date.now(),
+      marca: datos.marca,
+      modelo: datos.modelo,
+      tipo: datos.tipo || "No especificado",
+      tension: datos.tension || "No especificada",
+      potencia: datos.potencia || "No especificada",
+      manual: datos.manual || "",
+      observaciones: datos.observaciones || "",
+      fecha: new Date().toLocaleDateString("es-CL")
+    };
+
+    this.equipos.push(motor);
+    guardarMotores();
+    return motor;
+  },
+
+  consultarMotor(id) {
+    return this.equipos.find(e => e.id === Number(id)) || null;
+  },
+
+  identificarPlaca(datos) {
+    return {
+      marca: datos.marca || "No identificada",
+      modelo: datos.modelo || "No identificado",
+      tension: datos.tension || "No identificada",
+      potencia: datos.potencia || "No identificada",
+      frecuencia: datos.frecuencia || "No identificada",
+      advertencia: "Verificar los datos con la placa original y el manual del fabricante."
+    };
+  },
+
+  asistenciaProgramacion(motor) {
+    if (!motor || !motor.marca || !motor.modelo) {
+      return {
+        disponible: false,
+        mensaje: "Identifica primero la marca y el modelo."
+      };
+    }
+
+    return {
+      disponible: false,
+      marca: motor.marca,
+      modelo: motor.modelo,
+      mensaje: "Se necesita documentación técnica específica del fabricante para entregar instrucciones verificadas."
+    };
+  },
+
+  listarFabricantes() {
+    return [...this.fabricantes];
+  }
 };
 
-/* Exportacion para integracion */
+window.MotoresPortones = MotoresPortones;
 
-if (typeof window !== "undefined") {
-    window.MotoresPortones = MotoresPortones;
-}
 
 /* =====================================================
-   CAMILO ELECTRICPRO RIC
-   MOTORES PORTONES - ASISTENCIA v1.1.0
-   Fotografias y documentacion tecnica
-===================================================== */
+   FOTOGRAFIAS Y DOCUMENTACION
+   ===================================================== */
 
-(function () {
-  "use strict";
+const asistenciaMotores = {
 
-  const modulo = window.MotoresPortones;
+  validarFotografia(archivo) {
+    if (!archivo || !archivo.type.startsWith("image/")) {
+      throw new Error("Selecciona una fotografía válida.");
+    }
 
-  if (!modulo) {
-    console.error("MotoresPortones no está inicializado.");
+    if (archivo.size > 12 * 1024 * 1024) {
+      throw new Error("La fotografía supera los 12 MB.");
+    }
+
+    return true;
+  },
+
+  prepararFotografia(archivo) {
+    this.validarFotografia(archivo);
+
+    return new Promise((resolve, reject) => {
+      const lector = new FileReader();
+
+      lector.onload = () => resolve(lector.result);
+      lector.onerror = () => reject(
+        new Error("No se pudo leer la fotografía.")
+      );
+
+      lector.readAsDataURL(archivo);
+    });
+  },
+
+  buscarDocumentacion(marca, modelo) {
+    if (!marca || !modelo) {
+      alert("Ingresa marca y modelo.");
+      return;
+    }
+
+    const consulta =
+      marca + " " + modelo + " manual técnico fabricante PDF";
+
+    window.open(
+      "https://www.google.com/search?q=" +
+      encodeURIComponent(consulta),
+      "_blank",
+      "noopener"
+    );
+  }
+};
+
+
+/* =====================================================
+   ALMACENAMIENTO
+   ===================================================== */
+
+function guardarMotores() {
+  try {
+    localStorage.setItem(
+      "electricpro_motores",
+      JSON.stringify(MotoresPortones.equipos)
+    );
+  } catch (error) {
+    console.error("No se pudieron guardar los motores:", error);
+    alert("No fue posible guardar el equipo en este dispositivo.");
+  }
+}
+
+function cargarMotores() {
+  try {
+    const datos = JSON.parse(
+      localStorage.getItem("electricpro_motores") || "[]"
+    );
+
+    MotoresPortones.equipos = Array.isArray(datos) ? datos : [];
+  } catch (error) {
+    MotoresPortones.equipos = [];
+    console.error("Error al cargar motores:", error);
+  }
+}
+
+function escaparMotor(texto) {
+  return String(texto || "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  }[c]));
+}
+
+
+/* =====================================================
+   INTERFAZ DEL MODULO
+   ===================================================== */
+
+function iniciarModuloMotores() {
+  const contenedor = document.getElementById("contenidoMotores");
+
+  if (!contenedor) {
+    console.error("No se encontró el elemento contenidoMotores.");
     return;
   }
 
-  const asistencia = {
+  cargarMotores();
 
-    version: "1.1.0",
+  contenedor.innerHTML = `
+    <div class="card">
+      <h3>Registrar motor de portón</h3>
 
-    tiposFotografia: [
-      "Motor completo",
-      "Placa de características",
-      "Tarjeta electrónica",
-      "Control remoto"
-    ],
+      <label>Fabricante</label>
+      <select id="motorMarca">
+        ${MotoresPortones.fabricantes.map(m =>
+          `<option value="${escaparMotor(m)}">${escaparMotor(m)}</option>`
+        ).join("")}
+      </select>
 
-    validarFotografia: function (archivo) {
-      if (!archivo || !archivo.type.startsWith("image/")) {
-        return {
-          ok: false,
-          mensaje: "Selecciona una fotografía válida."
-        };
-      }
+      <label>Modelo</label>
+      <input id="motorModelo" placeholder="Ej. modelo del motor">
 
-      if (archivo.size > 12 * 1024 * 1024) {
-        return {
-          ok: false,
-          mensaje: "La fotografía supera los 12 MB."
-        };
-      }
+      <label>Tipo de motor</label>
+      <select id="motorTipo">
+        <option>Corredera</option>
+        <option>Batiente</option>
+        <option>Seccional</option>
+        <option>Enrollable</option>
+        <option>Barrera vehicular</option>
+        <option>Otro</option>
+      </select>
 
-      return {
-        ok: true,
-        nombre: archivo.name,
-        formato: archivo.type,
-        tamano: archivo.size
-      };
-    },
+      <label>Tensión de alimentación</label>
+      <input id="motorTension" placeholder="Ej. 220 V">
 
-    prepararFotografia: function (archivo) {
-      const validacion = this.validarFotografia(archivo);
+      <label>Potencia</label>
+      <input id="motorPotencia" placeholder="Ej. 500 W">
 
-      if (!validacion.ok) {
-        return Promise.reject(
-          new Error(validacion.mensaje)
-        );
-      }
+      <label>Enlace al manual técnico (opcional)</label>
+      <input id="motorManual" type="url" placeholder="https://...">
 
-      return new Promise((resolve) => {
-        const lector = new FileReader();
+      <label>Observaciones</label>
+      <textarea id="motorObservaciones" placeholder="Características y datos adicionales"></textarea>
 
-        lector.onload = function () {
-          resolve({
-            nombre: archivo.name,
-            formato: archivo.type,
-            imagen: lector.result,
-            estado: "Fotografía preparada",
-            requiereAnalisis: true
-          });
-        };
+      <button onclick="guardarMotorDesdeFormulario()">
+        Guardar motor
+      </button>
+    </div>
 
-        lector.onerror = function () {
-          resolve({
-            error: "No se pudo leer la fotografía."
-          });
-        };
+    <div class="card">
+      <h3>Buscar en mi biblioteca</h3>
 
-        lector.readAsDataURL(archivo);
-      });
-    },
+      <label>Marca</label>
+      <input id="buscarMarca" placeholder="Buscar fabricante">
 
-    buscarDocumentacion: function (marca, modelo) {
-      if (!marca || !modelo) {
-        throw new Error(
-          "Debes indicar marca y modelo."
-        );
-      }
+      <label>Modelo</label>
+      <input id="buscarModelo" placeholder="Buscar modelo">
 
-      const consulta =
-        marca + " " + modelo +
-        " manual técnico fabricante PDF";
+      <button onclick="mostrarBibliotecaMotores()">
+        Buscar motores
+      </button>
 
-      const url =
-        "https://www.google.com/search?q=" +
-        encodeURIComponent(consulta);
+      <div id="listaMotores"></div>
+    </div>
 
-      window.open(url, "_blank", "noopener");
+    <div class="card">
+      <h3>Identificación mediante fotografías</h3>
 
-      return {
-        marca: marca,
-        modelo: modelo,
-        estado: "Búsqueda documental iniciada",
-        requiereVerificacion: true
-      };
-    },
+      <p>Selecciona una fotografía del motor, placa, tarjeta electrónica o control remoto.</p>
 
-    registrarVerificacion: function (marca, modelo, fuente) {
-      return {
-        marca: marca,
-        modelo: modelo,
-        fuente: fuente,
-        fechaRevision: new Date().toISOString(),
-        verificado: Boolean(fuente)
-      };
-    }
-  };
+      <label>Tipo de fotografía</label>
+      <select id="tipoFotoMotor">
+        <option>Motor completo</option>
+        <option>Placa de características</option>
+        <option>Tarjeta electrónica</option>
+        <option>Control remoto</option>
+      </select>
 
-  modulo.asistenciaTecnica = asistencia;
+      <label>Fotografía</label>
+      <input
+        type="file"
+        id="fotoMotor"
+        accept="image/*"
+        capture="environment"
+        onchange="previsualizarFotoMotor(event)"
+      >
 
-  console.log(
-    "Motores ElectricPro RIC: asistencia v1.1.0 cargada."
+      <div id="vistaFotoMotor"></div>
+
+      <div id="estadoFotoMotor" class="result">
+        La fotografía quedará disponible para revisión.
+      </div>
+
+      <p class="muted">
+        La fotografía no identifica automáticamente el equipo.
+        Los datos deben verificarse con la placa y documentación del fabricante.
+      </p>
+    </div>
+
+    <div class="card">
+      <h3>Buscar documentación técnica</h3>
+
+      <label>Marca</label>
+      <input id="documentoMarca" placeholder="Marca del motor">
+
+      <label>Modelo</label>
+      <input id="documentoModelo" placeholder="Modelo exacto">
+
+      <button onclick="buscarManualMotor()">
+        Buscar manual del fabricante
+      </button>
+
+      <p class="muted">
+        Comprueba que el documento corresponda exactamente al modelo y versión de la tarjeta electrónica.
+      </p>
+    </div>
+
+    <div class="card">
+      <h3>Asistencia de programación</h3>
+      <p>
+        Selecciona un motor registrado para consultar si existen
+        datos suficientes para entregar instrucciones específicas.
+      </p>
+
+      <select id="motorAsistencia">
+        <option value="">Seleccionar motor</option>
+      </select>
+
+      <button onclick="consultarProgramacionMotor()">
+        Consultar asistencia
+      </button>
+
+      <div id="resultadoAsistenciaMotor" class="result">
+        Selecciona un motor para comenzar.
+      </div>
+    </div>
+
+    <p class="muted">
+      Versión del módulo: ${MotoresPortones.version}<br>
+      Última actualización del módulo: ${MotoresPortones.ultimaActualizacion}
+    </p>
+  `;
+
+  mostrarBibliotecaMotores();
+  actualizarSelectorAsistencia();
+}
+
+
+/* =====================================================
+   ACCIONES DE LA INTERFAZ
+   ===================================================== */
+
+function guardarMotorDesdeFormulario() {
+  try {
+    MotoresPortones.registrarMotor({
+      marca: document.getElementById("motorMarca").value,
+      modelo: document.getElementById("motorModelo").value.trim(),
+      tipo: document.getElementById("motorTipo").value,
+      tension: document.getElementById("motorTension").value,
+      potencia: document.getElementById("motorPotencia").value,
+      manual: document.getElementById("motorManual").value.trim(),
+      observaciones: document.getElementById("motorObservaciones").value
+    });
+
+    alert("Motor guardado correctamente.");
+
+    document.getElementById("motorModelo").value = "";
+    document.getElementById("motorTension").value = "";
+    document.getElementById("motorPotencia").value = "";
+    document.getElementById("motorManual").value = "";
+    document.getElementById("motorObservaciones").value = "";
+
+    mostrarBibliotecaMotores();
+    actualizarSelectorAsistencia();
+
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+function mostrarBibliotecaMotores() {
+  const lista = document.getElementById("listaMotores");
+  if (!lista) return;
+
+  const marca = document.getElementById("buscarMarca")?.value || "";
+  const modelo = document.getElementById("buscarModelo")?.value || "";
+
+  const equipos = MotoresPortones.buscarMotor(marca, modelo);
+
+  if (!equipos.length) {
+    lista.innerHTML = `
+      <p class="muted">
+        No hay motores coincidentes. Registra un equipo para comenzar tu biblioteca.
+      </p>
+    `;
+    return;
+  }
+
+  lista.innerHTML = equipos.map(m => `
+    <div class="result">
+      <b>${escaparMotor(m.marca)} ${escaparMotor(m.modelo)}</b><br>
+      Tipo: ${escaparMotor(m.tipo)}<br>
+      Tensión: ${escaparMotor(m.tension)}<br>
+      Potencia: ${escaparMotor(m.potencia)}<br>
+      Fecha de registro: ${escaparMotor(m.fecha)}<br>
+
+      ${m.manual ? `
+        <a href="${escaparMotor(m.manual)}" target="_blank" rel="noopener">
+          Consultar manual registrado
+        </a><br>
+      ` : ""}
+
+      <button class="secondary" onclick="eliminarMotor(${m.id})">
+        Eliminar
+      </button>
+    </div>
+  `).join("");
+}
+
+function eliminarMotor(id) {
+  if (!confirm("¿Eliminar este motor de la biblioteca?")) return;
+
+  MotoresPortones.equipos =
+    MotoresPortones.equipos.filter(m => m.id !== Number(id));
+
+  guardarMotores();
+  mostrarBibliotecaMotores();
+  actualizarSelectorAsistencia();
+}
+
+function actualizarSelectorAsistencia() {
+  const selector = document.getElementById("motorAsistencia");
+  if (!selector) return;
+
+  selector.innerHTML =
+    '<option value="">Seleccionar motor</option>' +
+    MotoresPortones.equipos.map(m => `
+      <option value="${m.id}">
+        ${escaparMotor(m.marca)} ${escaparMotor(m.modelo)}
+      </option>
+    `).join("");
+}
+
+async function previsualizarFotoMotor(evento) {
+  const archivo = evento.target.files[0];
+  const vista = document.getElementById("vistaFotoMotor");
+  const estado = document.getElementById("estadoFotoMotor");
+
+  vista.innerHTML = "";
+
+  try {
+    const imagen = await asistenciaMotores.prepararFotografia(archivo);
+
+    const tipo = document.getElementById("tipoFotoMotor").value;
+
+    vista.innerHTML = `
+      <img
+        src="${imagen}"
+        alt="Fotografía del equipo"
+        style="width:100%;max-width:500px"
+      >
+    `;
+
+    estado.textContent =
+      tipo + ": fotografía cargada correctamente. Requiere identificación y verificación técnica.";
+
+  } catch (error) {
+    estado.textContent = error.message;
+    evento.target.value = "";
+  }
+}
+
+function buscarManualMotor() {
+  const marca = document.getElementById("documentoMarca").value.trim();
+  const modelo = document.getElementById("documentoModelo").value.trim();
+
+  if (!marca || !modelo) {
+    alert("Ingresa marca y modelo.");
+    return;
+  }
+
+  asistenciaMotores.buscarDocumentacion(marca, modelo);
+}
+
+function consultarProgramacionMotor() {
+  const id = document.getElementById("motorAsistencia").value;
+  const resultado = document.getElementById("resultadoAsistenciaMotor");
+
+  if (!id) {
+    resultado.textContent = "Selecciona primero un motor.";
+    return;
+  }
+
+  const motor = MotoresPortones.consultarMotor(id);
+  const consulta = MotoresPortones.asistenciaProgramacion(motor);
+
+  resultado.innerHTML = `
+    <b>${escaparMotor(motor.marca)} ${escaparMotor(motor.modelo)}</b><br>
+    ${escaparMotor(consulta.mensaje)}<br><br>
+    <small>
+      No se mostrarán secuencias de programación hasta contar
+      con documentación técnica verificable del equipo.
+    </small>
+  `;
+}
+
+
+/* =====================================================
+   INICIALIZACION
+   ===================================================== */
+
+if (document.readyState === "loading") {
+  document.addEventListener(
+    "DOMContentLoaded",
+    iniciarModuloMotores
   );
-
-})();
+} else {
+  iniciarModuloMotores();
+}
