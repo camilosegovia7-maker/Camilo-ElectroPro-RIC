@@ -138,7 +138,7 @@
       ubicacion: String(datos.ubicacion || "").trim(),
       tipo: String(datos.tipo || "Residencial"),
       descripcion: String(datos.descripcion || "").trim(),
-      estado: "En desarrollo",
+      estado: String(datos.estado || "En desarrollo"),
       fechaCreacion: ahora,
       fechaActualizacion: ahora,
       tablerosIds: [],
@@ -597,22 +597,17 @@
           cliente: datos.cliente,
           ubicacion: datos.ubicacion,
           tipo: datos.tipo,
-          descripcion: datos.descripcion
+          descripcion: datos.descripcion,
+          estado: datos.estado || "En desarrollo"
         });
 
         if (proyecto) {
-          proyecto.estado = datos.estado || "En desarrollo";
-
-          proyecto.tablerosIds = [];
-          proyecto.listasMaterialesIds = [];
-
-          guardarDatos();
-          renderizar();
-
           alert(
             "Proyecto importado. Las asociaciones de tableros " +
             "y materiales deben vincularse nuevamente."
           );
+        } else {
+          alert("No se pudo importar el proyecto porque no se pudo guardar.");
         }
 
       } catch (error) {
