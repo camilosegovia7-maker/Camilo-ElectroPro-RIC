@@ -34,6 +34,7 @@
   let fotoTemporal = "";
   let nombreFotoTemporal = "";
   let iniciado = false;
+  let almacenamientoBloqueado = false;
 
   /* =========================================================
      FUNCIONES GENERALES
@@ -84,19 +85,32 @@
      ========================================================= */
 
   function cargarMotores() {
+    let datos;
+
     try {
-      const datos = JSON.parse(
-        localStorage.getItem(STORAGE_KEY) || "[]"
-      );
-
-      if (!Array.isArray(datos)) return [];
-
-      return datos.map(m => normalizarMotor(m));
-
+      const almacenados = localStorage.getItem(STORAGE_KEY);
+      datos = JSON.parse(almacenados === null ? "[]" : almacenados);
     } catch (error) {
       console.error("Error al cargar motores:", error);
+      almacenamientoBloqueado = true;
+      alert("No se pudieron leer los motores guardados. Se conservaron los datos originales y se bloquearon las escrituras para evitar su pérdida.");
       return [];
     }
+
+    if (
+      !Array.isArray(datos) ||
+      !datos.every(motor =>
+        motor &&
+        typeof motor === "object" &&
+        !Array.isArray(motor)
+      )
+    ) {
+      almacenamientoBloqueado = true;
+      alert("La estructura de los motores guardados no es válida. Se conservaron los datos originales y se bloquearon las escrituras.");
+      return [];
+    }
+
+    return datos.map(m => normalizarMotor(m));
   }
 
   function normalizarMotor(m) {
@@ -139,6 +153,11 @@
   }
 
   function guardarMotores(motores) {
+    if (almacenamientoBloqueado) {
+      alert("Los motores guardados no se pudieron leer. Se bloqueó la escritura para proteger la información original.");
+      return false;
+    }
+
     try {
       localStorage.setItem(
         STORAGE_KEY,
