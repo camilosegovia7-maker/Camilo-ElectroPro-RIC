@@ -153,3 +153,47 @@ test("proyectos: revierte asociaciones y fecha si falla guardar al vincular", ()
   assert.deepEqual(Array.from(proyecto.listasMaterialesIds), []);
   assert.equal(proyecto.fechaActualizacion, fechaAnterior);
 });
+
+
+test("proyectos: importa el estado dentro de la misma escritura persistente", () => {
+  class FileReaderPrueba {
+    readAsText() {
+      this.result = JSON.stringify({
+        nombre: "Proyecto importado",
+        estado: "Finalizado",
+        cliente: "Cliente de prueba"
+      });
+      this.onload();
+    }
+  }
+  const entorno = cargarModulo("proyectos.js", "electricpro_proyectos", {
+    FileReader: FileReaderPrueba
+  });
+
+  assert.equal(entorno.api.importarJSON({ nombre: "archivo.json" }), true);
+  assert.equal(entorno.api.listar().length, 1);
+  assert.equal(entorno.api.listar()[0].estado, "Finalizado");
+  const guardados = JSON.parse(entorno.datos.get("electricpro_proyectos"));
+  assert.equal(guardados.proyectos[0].estado, "Finalizado");
+});
+
+test("proyectos: no deja un proyecto parcial si falla la escritura de una importación", () => {
+  class FileReaderPrueba {
+    readAsText() {
+      this.result = JSON.stringify({
+        nombre: "Proyecto que no debe quedar",
+        estado: "Finalizado"
+      });
+      this.onload();
+    }
+  }
+  const entorno = cargarModulo("proyectos.js", "electricpro_proyectos", {
+    FileReader: FileReaderPrueba
+  });
+
+  entorno.bloquear(true);
+  assert.equal(entorno.api.importarJSON({ nombre: "archivo.json" }), true);
+  assert.equal(entorno.api.listar().length, 0);
+  const guardados = JSON.parse(entorno.datos.get("electricpro_proyectos"));
+  assert.equal(guardados.proyectos.length, 0);
+});
