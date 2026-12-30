@@ -234,11 +234,13 @@
       precio
     };
 
+    const fechaAnterior = lista.fechaActualizacion;
     lista.materiales.push(nuevo);
     lista.fechaActualizacion = new Date().toISOString();
 
     if (!guardar()) {
       lista.materiales.pop();
+      lista.fechaActualizacion = fechaAnterior;
       return false;
     }
 
@@ -282,6 +284,7 @@
     if (!material) return false;
 
     const anterior = { ...material };
+    const fechaAnterior = lista.fechaActualizacion;
 
     if (cambios.cantidad !== undefined) {
       const cantidad = Number(cambios.cantidad);
@@ -325,6 +328,7 @@
 
     if (!guardar()) {
       Object.assign(material, anterior);
+      lista.fechaActualizacion = fechaAnterior;
       return false;
     }
 
