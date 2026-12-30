@@ -1,14 +1,22 @@
 
 {
+  "id": "./",
   "name": "Camilo ElectricPro RIC",
   "short_name": "ElectricPro RIC",
-  "description": "Aplicación profesional de apoyo técnico para instalaciones eléctricas conforme a la normativa RIC.",
+  "description": "Aplicación de apoyo técnico para proyectos, instalaciones eléctricas, cálculos, tableros, planos y normativa RIC de Chile.",
+  "lang": "es-CL",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0B1220",
-  "theme_color": "#0B1220",
+  "background_color": "#101010",
+  "theme_color": "#101010",
+  "categories": [
+    "utilities",
+    "education",
+    "productivity"
+  ],
+  "prefer_related_applications": false,
   "icons": [
     {
       "src": "./icon-192.png",
