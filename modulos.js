@@ -12,6 +12,8 @@
   const VERSION = "5.1.0";
   const STORAGE_KEY = "electricpro_instalacion_actual";
 
+  let iniciado = false;
+
   /* =========================================================
      BIBLIOTECA DE PLIEGOS RIC
      ========================================================= */
@@ -321,6 +323,8 @@
 
   function iniciar() {
 
+    if (iniciado) return true;
+
     cargarInstalacion();
 
     renderizarRIC();
@@ -336,6 +340,9 @@
         actualizarTension
       );
     }
+
+    iniciado = true;
+    return true;
   }
 
   /* =========================================================
