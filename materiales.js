@@ -77,21 +77,32 @@
       return;
     }
 
-    if (
-      datos !== null &&
-      !Array.isArray(datos) &&
-      !(datos && Array.isArray(datos.listas))
-    ) {
+    const listasLeidas = Array.isArray(datos)
+      ? datos
+      : datos && datos.listas;
+
+    const estructuraValida =
+      datos === null ||
+      (
+        Array.isArray(listasLeidas) &&
+        listasLeidas.every(lista =>
+          lista &&
+          typeof lista === "object" &&
+          !Array.isArray(lista) &&
+          Array.isArray(lista.materiales) &&
+          lista.materiales.every(material =>
+            material &&
+            typeof material === "object" &&
+            !Array.isArray(material)
+          )
+        )
+      );
+
+    if (!estructuraValida) {
       almacenamientoBloqueado = true;
-      alert("El formato de los materiales guardados no es válido. Se conservaron los datos originales y se bloquearon las escrituras.");
+      alert("La estructura de los materiales guardados no es válida. Se conservaron los datos originales y se bloquearon las escrituras.");
       return;
     }
-
-    listas = listas.filter(lista =>
-      lista &&
-      typeof lista === "object" &&
-      Array.isArray(lista.materiales)
-    );
 
     listas.forEach(lista => {
       lista.materiales = lista.materiales.map(material => ({
