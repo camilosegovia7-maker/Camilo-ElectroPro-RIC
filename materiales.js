@@ -15,6 +15,7 @@
   let listas = [];
   let listaActiva = null;
   let iniciado = false;
+  let almacenamientoBloqueado = false;
 
   function generarId() {
     return window.crypto && window.crypto.randomUUID
@@ -36,6 +37,11 @@
   }
 
   function guardar() {
+    if (almacenamientoBloqueado) {
+      alert("Los datos guardados no se pudieron leer. Se bloqueó la escritura para proteger la información original.");
+      return false;
+    }
+
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
         version: VERSION,
@@ -65,7 +71,19 @@
 
     } catch (error) {
       console.error("Error cargando materiales:", error);
-      listas = [];
+      almacenamientoBloqueado = true;
+      alert("No se pudieron leer los materiales guardados. Se conservaron los datos originales y se bloquearon las escrituras para evitar su pérdida.");
+      return;
+    }
+
+    if (
+      datos !== null &&
+      !Array.isArray(datos) &&
+      !(datos && Array.isArray(datos.listas))
+    ) {
+      almacenamientoBloqueado = true;
+      alert("El formato de los materiales guardados no es válido. Se conservaron los datos originales y se bloquearon las escrituras.");
+      return;
     }
 
     listas = listas.filter(lista =>
