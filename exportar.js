@@ -86,7 +86,31 @@
     const datos = {};
 
     CLAVES.forEach(clave => {
-      datos[clave] = leerAlmacenamiento(clave);
+      let valor;
+
+      try {
+        valor = localStorage.getItem(clave);
+      } catch (error) {
+        throw new Error(
+          "No se pudo leer la sección " + clave +
+          ". El respaldo fue cancelado para evitar una copia incompleta."
+        );
+      }
+
+      if (valor === null) {
+        datos[clave] = null;
+        return;
+      }
+
+      try {
+        datos[clave] = JSON.parse(valor);
+      } catch (error) {
+        throw new Error(
+          "La sección " + clave +
+          " contiene datos dañados o ilegibles. " +
+          "El respaldo fue cancelado; no se omitieron esos datos."
+        );
+      }
     });
 
     datos.aplicacion = "Camilo ElectricPro RIC";
@@ -631,7 +655,15 @@
   }
 
   function exportarRespaldoJSON() {
-    const datos = obtenerDatos();
+    let datos;
+
+    try {
+      datos = obtenerDatos();
+    } catch (error) {
+      console.error("No se pudo generar el respaldo:", error);
+      alert(error.message);
+      return false;
+    }
 
     descargarArchivo(
       JSON.stringify(datos, null, 2),
