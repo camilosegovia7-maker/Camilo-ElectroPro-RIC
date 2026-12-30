@@ -419,12 +419,14 @@
       return true;
     }
 
+    const fechaAnterior = proyecto.fechaActualizacion;
     proyecto.tablerosIds.push(tableroId);
     proyecto.fechaActualizacion = new Date().toISOString();
 
     if (!guardarDatos()) {
       proyecto.tablerosIds =
         proyecto.tablerosIds.filter(id => id !== tableroId);
+      proyecto.fechaActualizacion = fechaAnterior;
       return false;
     }
 
@@ -470,12 +472,14 @@
       return true;
     }
 
+    const fechaAnterior = proyecto.fechaActualizacion;
     proyecto.listasMaterialesIds.push(listaId);
     proyecto.fechaActualizacion = new Date().toISOString();
 
     if (!guardarDatos()) {
       proyecto.listasMaterialesIds =
         proyecto.listasMaterialesIds.filter(id => id !== listaId);
+      proyecto.fechaActualizacion = fechaAnterior;
       return false;
     }
 
