@@ -3,6 +3,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+  <link rel="manifest" href="./manifest.json">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#101b2d">
@@ -284,6 +285,13 @@ let a=JSON.parse(localStorage.getItem('materiales')||'[]');
 document.getElementById('tablaMateriales').innerHTML='<table><tr><th>Material</th><th>Detalle</th><th>Cantidad</th><th>Unidad</th></tr>'+a.map(x=>`<tr><td>${escapeHTML(x.n)}</td><td>${escapeHTML(x.d)}</td><td>${x.c}</td><td>${escapeHTML(x.u)}</td></tr>`).join('')+'</table>';
 }
 mostrarProyectos();mostrarMateriales();
+</script>
+  <script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js');
+  });
+}
 </script>
 </body>
 </html>
