@@ -14,6 +14,7 @@
 
   let iniciado = false;
   let eventosConfigurados = false;
+  let almacenamientoBloqueado = false;
 
   function nuevoId() {
     return window.crypto && window.crypto.randomUUID
@@ -42,24 +43,40 @@
   }
 
   function cargar() {
+    let datos;
+
     try {
-      const datos = JSON.parse(
-        localStorage.getItem(STORAGE_KEY) || "[]"
-      );
-
-      return Array.isArray(datos)
-        ? datos.filter(t =>
-            t &&
-            typeof t === "object" &&
-            Array.isArray(t.componentes) &&
-            Array.isArray(t.circuitos)
-          )
-        : [];
-
+      const almacenados = localStorage.getItem(STORAGE_KEY);
+      datos = JSON.parse(almacenados === null ? "[]" : almacenados);
     } catch (error) {
       console.error("Error al cargar tableros:", error);
+      almacenamientoBloqueado = true;
+      alert("No se pudieron leer los tableros guardados. Se conservaron los datos originales y se bloquearon las escrituras para evitar su pérdida.");
       return [];
     }
+
+    const estructuraValida = Array.isArray(datos) &&
+      datos.every(tablero =>
+        tablero &&
+        typeof tablero === "object" &&
+        !Array.isArray(tablero) &&
+        Array.isArray(tablero.componentes) &&
+        Array.isArray(tablero.circuitos) &&
+        tablero.componentes.every(item =>
+          item && typeof item === "object" && !Array.isArray(item)
+        ) &&
+        tablero.circuitos.every(item =>
+          item && typeof item === "object" && !Array.isArray(item)
+        )
+      );
+
+    if (!estructuraValida) {
+      almacenamientoBloqueado = true;
+      alert("La estructura de los tableros guardados no es válida. Se conservaron los datos originales y se bloquearon las escrituras.");
+      return [];
+    }
+
+    return datos;
   }
 
   const TablerosElectricPro = {
@@ -68,6 +85,11 @@
     proyectos: cargar(),
 
     guardar() {
+      if (almacenamientoBloqueado) {
+        alert("Los tableros guardados no se pudieron leer. Se bloqueó la escritura para proteger la información original.");
+        return false;
+      }
+
       try {
         localStorage.setItem(
           STORAGE_KEY,
@@ -107,7 +129,11 @@
       };
 
       this.proyectos.push(tablero);
-      this.guardar();
+
+      if (!this.guardar()) {
+        this.proyectos = this.proyectos.filter(item => item.id !== tablero.id);
+        return null;
+      }
 
       return tablero;
     },
@@ -124,6 +150,14 @@
 
       const tablero = this.buscar(id);
       if (!tablero) return false;
+      const anterior = copiarObjeto(tablero);
+      const tensionNueva = cambios.tension !== undefined
+        ? numero(cambios.tension, -1)
+        : null;
+
+      if (cambios.tension !== undefined && tensionNueva <= 0) {
+        throw new Error("La tensión debe ser positiva.");
+      }
 
       const campos = [
         "nombre",
@@ -144,18 +178,15 @@
       });
 
       if (cambios.tension !== undefined) {
-        const tension = numero(cambios.tension, -1);
-
-        if (tension <= 0) {
-          throw new Error("La tensión debe ser positiva.");
-        }
-
-        tablero.tension = tension;
+        tablero.tension = tensionNueva;
       }
 
       tablero.fechaActualizacion = new Date().toISOString();
 
-      this.guardar();
+      if (!this.guardar()) {
+        Object.assign(tablero, anterior);
+        return false;
+      }
       return tablero;
     },
 
@@ -164,6 +195,7 @@
       const tablero = this.buscar(id);
       if (!tablero) return false;
 
+      const anterior = copiarObjeto(tablero);
       const cantidad = numero(componente.cantidad, 1);
       const corriente = numero(componente.corriente, 0);
       const polos = numero(componente.polos, 0);
@@ -193,7 +225,10 @@
 
       tablero.fechaActualizacion = new Date().toISOString();
 
-      this.guardar();
+      if (!this.guardar()) {
+        Object.assign(tablero, anterior);
+        return false;
+      }
       return true;
     },
 
@@ -202,6 +237,7 @@
       const tablero = this.buscar(id);
       if (!tablero) return false;
 
+      const estadoAnterior = copiarObjeto(tablero);
       const anterior = tablero.componentes.length;
 
       tablero.componentes = tablero.componentes.filter(
@@ -214,7 +250,10 @@
 
       tablero.fechaActualizacion = new Date().toISOString();
 
-      this.guardar();
+      if (!this.guardar()) {
+        Object.assign(tablero, estadoAnterior);
+        return false;
+      }
       return true;
     },
 
@@ -223,6 +262,7 @@
       const tablero = this.buscar(id);
       if (!tablero) return false;
 
+      const anterior = copiarObjeto(tablero);
       const potencia = numero(circuito.potencia, 0);
 
       if (potencia < 0) {
@@ -241,7 +281,10 @@
 
       tablero.fechaActualizacion = new Date().toISOString();
 
-      this.guardar();
+      if (!this.guardar()) {
+        Object.assign(tablero, anterior);
+        return false;
+      }
       return true;
     },
 
@@ -250,6 +293,7 @@
       const tablero = this.buscar(id);
       if (!tablero) return false;
 
+      const estadoAnterior = copiarObjeto(tablero);
       const anterior = tablero.circuitos.length;
 
       tablero.circuitos = tablero.circuitos.filter(
@@ -262,7 +306,10 @@
 
       tablero.fechaActualizacion = new Date().toISOString();
 
-      this.guardar();
+      if (!this.guardar()) {
+        Object.assign(tablero, estadoAnterior);
+        return false;
+      }
       return true;
     },
 
@@ -271,6 +318,8 @@
       const tablero = this.buscar(id);
       if (!tablero) return false;
 
+      const dimensionesAnteriores = copiarObjeto(tablero.dimensiones);
+      const fechaAnterior = tablero.fechaActualizacion;
       const dimensiones = {
         ancho: numero(ancho, -1),
         alto: numero(alto, -1),
@@ -290,7 +339,11 @@
       tablero.dimensiones = dimensiones;
       tablero.fechaActualizacion = new Date().toISOString();
 
-      this.guardar();
+      if (!this.guardar()) {
+        tablero.dimensiones = dimensionesAnteriores;
+        tablero.fechaActualizacion = fechaAnterior;
+        return false;
+      }
       return true;
     },
 
@@ -333,13 +386,17 @@
       }));
 
       this.proyectos.push(copia);
-      this.guardar();
+      if (!this.guardar()) {
+        this.proyectos = this.proyectos.filter(item => item.id !== copia.id);
+        return false;
+      }
 
       return copia;
     },
 
     eliminar(id) {
 
+      const proyectosAnteriores = this.proyectos;
       const anterior = this.proyectos.length;
 
       this.proyectos = this.proyectos.filter(
@@ -350,7 +407,10 @@
         return false;
       }
 
-      this.guardar();
+      if (!this.guardar()) {
+        this.proyectos = proyectosAnteriores;
+        return false;
+      }
       return true;
     },
 
@@ -380,6 +440,7 @@
         );
       }
 
+      const proyectosAnteriores = this.proyectos;
       this.proyectos = validos.map(t => ({
         ...t,
         id: nuevoId(),
@@ -398,7 +459,10 @@
         }
       }));
 
-      this.guardar();
+      if (!this.guardar()) {
+        this.proyectos = proyectosAnteriores;
+        return false;
+      }
       renderizar();
 
       return this.proyectos;

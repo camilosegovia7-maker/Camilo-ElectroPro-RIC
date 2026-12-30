@@ -15,6 +15,7 @@
   let proyectos = [];
   let proyectoActivo = null;
   let iniciado = false;
+  let almacenamientoBloqueado = false;
 
   function generarId() {
     return window.crypto && crypto.randomUUID
@@ -61,6 +62,11 @@
   }
 
   function guardarDatos() {
+    if (almacenamientoBloqueado) {
+      alert("Los proyectos guardados no se pudieron leer. Se bloqueó la escritura para proteger la información original.");
+      return false;
+    }
+
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
         version: VERSION,
@@ -83,8 +89,9 @@
   }
 
   function cargarDatos() {
+    let datos;
     try {
-      const datos = JSON.parse(
+      datos = JSON.parse(
         localStorage.getItem(STORAGE_KEY) || "null"
       );
 
@@ -100,6 +107,34 @@
       console.error("Error cargando proyectos:", error);
       proyectos = [];
       proyectoActivo = null;
+      almacenamientoBloqueado = true;
+      alert("No se pudieron leer los proyectos guardados. Se conservaron los datos originales y se bloquearon las escrituras para evitar su pérdida.");
+      return;
+    }
+
+    const proyectosLeidos = Array.isArray(datos)
+      ? datos
+      : datos && datos.proyectos;
+
+    const estructuraValida =
+      datos === null ||
+      (
+        Array.isArray(proyectosLeidos) &&
+        proyectosLeidos.every(proyecto =>
+          proyecto &&
+          typeof proyecto === "object" &&
+          !Array.isArray(proyecto) &&
+          (proyecto.tablerosIds === undefined ||
+            Array.isArray(proyecto.tablerosIds)) &&
+          (proyecto.listasMaterialesIds === undefined ||
+            Array.isArray(proyecto.listasMaterialesIds))
+        )
+      );
+
+    if (!estructuraValida) {
+      almacenamientoBloqueado = true;
+      alert("La estructura de los proyectos guardados no es válida. Se conservaron los datos originales y se bloquearon las escrituras.");
+      return;
     }
 
     if (!proyectos.some(p => p.id === proyectoActivo)) {
@@ -138,7 +173,7 @@
       ubicacion: String(datos.ubicacion || "").trim(),
       tipo: String(datos.tipo || "Residencial"),
       descripcion: String(datos.descripcion || "").trim(),
-      estado: "En desarrollo",
+      estado: String(datos.estado || "En desarrollo"),
       fechaCreacion: ahora,
       fechaActualizacion: ahora,
       tablerosIds: [],
@@ -419,12 +454,14 @@
       return true;
     }
 
+    const fechaAnterior = proyecto.fechaActualizacion;
     proyecto.tablerosIds.push(tableroId);
     proyecto.fechaActualizacion = new Date().toISOString();
 
     if (!guardarDatos()) {
       proyecto.tablerosIds =
         proyecto.tablerosIds.filter(id => id !== tableroId);
+      proyecto.fechaActualizacion = fechaAnterior;
       return false;
     }
 
@@ -436,15 +473,22 @@
     const proyecto = obtenerProyecto(proyectoId);
     if (!proyecto) return false;
 
+    const anteriores = proyecto.tablerosIds;
+    const fechaAnterior = proyecto.fechaActualizacion;
     proyecto.tablerosIds = proyecto.tablerosIds.filter(
       id => id !== tableroId
     );
 
+    if (proyecto.tablerosIds.length === anteriores.length) return false;
     proyecto.fechaActualizacion = new Date().toISOString();
 
-    guardarDatos();
-    renderizar();
+    if (!guardarDatos()) {
+      proyecto.tablerosIds = anteriores;
+      proyecto.fechaActualizacion = fechaAnterior;
+      return false;
+    }
 
+    renderizar();
     return true;
   }
 
@@ -463,12 +507,14 @@
       return true;
     }
 
+    const fechaAnterior = proyecto.fechaActualizacion;
     proyecto.listasMaterialesIds.push(listaId);
     proyecto.fechaActualizacion = new Date().toISOString();
 
     if (!guardarDatos()) {
       proyecto.listasMaterialesIds =
         proyecto.listasMaterialesIds.filter(id => id !== listaId);
+      proyecto.fechaActualizacion = fechaAnterior;
       return false;
     }
 
@@ -480,14 +526,21 @@
     const proyecto = obtenerProyecto(proyectoId);
     if (!proyecto) return false;
 
+    const anteriores = proyecto.listasMaterialesIds;
+    const fechaAnterior = proyecto.fechaActualizacion;
     proyecto.listasMaterialesIds =
       proyecto.listasMaterialesIds.filter(id => id !== listaId);
 
+    if (proyecto.listasMaterialesIds.length === anteriores.length) return false;
     proyecto.fechaActualizacion = new Date().toISOString();
 
-    guardarDatos();
-    renderizar();
+    if (!guardarDatos()) {
+      proyecto.listasMaterialesIds = anteriores;
+      proyecto.fechaActualizacion = fechaAnterior;
+      return false;
+    }
 
+    renderizar();
     return true;
   }
 
@@ -579,22 +632,17 @@
           cliente: datos.cliente,
           ubicacion: datos.ubicacion,
           tipo: datos.tipo,
-          descripcion: datos.descripcion
+          descripcion: datos.descripcion,
+          estado: datos.estado || "En desarrollo"
         });
 
         if (proyecto) {
-          proyecto.estado = datos.estado || "En desarrollo";
-
-          proyecto.tablerosIds = [];
-          proyecto.listasMaterialesIds = [];
-
-          guardarDatos();
-          renderizar();
-
           alert(
             "Proyecto importado. Las asociaciones de tableros " +
             "y materiales deben vincularse nuevamente."
           );
+        } else {
+          alert("No se pudo importar el proyecto porque no se pudo guardar.");
         }
 
       } catch (error) {

@@ -11,6 +11,7 @@
 
   const VERSION = "5.1.0";
   const STORAGE_KEY = "electricpro_circuitos";
+  let almacenamientoBloqueado = false;
 
   function generarId() {
     if (window.crypto && typeof window.crypto.randomUUID === "function") {
@@ -33,28 +34,46 @@
   }
 
   function cargarDatos() {
+    let datos;
+
     try {
-      const datos = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-
-      if (!Array.isArray(datos)) return [];
-
-      return datos.map(circuito => ({
-        ...circuito,
-        id: circuito.id || generarId(),
-        proyectoId: circuito.proyectoId || null,
-        tableroId: circuito.tableroId || null,
-        puntos: Array.isArray(circuito.puntos)
-          ? circuito.puntos.map(punto => ({
-              ...punto,
-              id: punto.id || generarId()
-            }))
-          : []
-      }));
-
+      const almacenados = localStorage.getItem(STORAGE_KEY);
+      datos = JSON.parse(almacenados === null ? "[]" : almacenados);
     } catch (error) {
       console.error("Error al cargar circuitos:", error);
+      almacenamientoBloqueado = true;
       return [];
     }
+
+    const estructuraValida = Array.isArray(datos) &&
+      datos.every(circuito =>
+        circuito &&
+        typeof circuito === "object" &&
+        !Array.isArray(circuito) &&
+        (circuito.puntos === undefined || Array.isArray(circuito.puntos)) &&
+        (circuito.puntos || []).every(punto =>
+          punto &&
+          typeof punto === "object" &&
+          !Array.isArray(punto)
+        )
+      );
+
+    if (!estructuraValida) {
+      almacenamientoBloqueado = true;
+      console.error("La estructura de los circuitos guardados no es válida.");
+      return [];
+    }
+
+    return datos.map(circuito => ({
+      ...circuito,
+      id: circuito.id || generarId(),
+      proyectoId: circuito.proyectoId || null,
+      tableroId: circuito.tableroId || null,
+      puntos: (circuito.puntos || []).map(punto => ({
+        ...punto,
+        id: punto.id || generarId()
+      }))
+    }));
   }
 
   function copiarProfundo(datos) {
@@ -67,6 +86,11 @@
     proyectos: cargarDatos(),
 
     guardar() {
+      if (almacenamientoBloqueado) {
+        console.error("Se bloqueó la escritura para proteger los circuitos originales.");
+        return false;
+      }
+
       try {
         localStorage.setItem(
           STORAGE_KEY,

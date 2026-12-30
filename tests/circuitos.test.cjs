@@ -11,8 +11,11 @@ const source = fs.readFileSync(
   "utf8"
 );
 
-function crearEntorno() {
+function crearEntorno(valorInicial) {
   const datos = new Map();
+  if (valorInicial !== undefined) {
+    datos.set("electricpro_circuitos", valorInicial);
+  }
   let bloquearEscritura = false;
 
   const localStorage = {
@@ -139,4 +142,33 @@ test("restaura los datos anteriores si falla la importación", () => {
   assert.equal(entorno.circuitos.listar().length, 1);
   assert.equal(entorno.circuitos.listar()[0].id, original.id);
   assert.equal(entorno.circuitos.listar()[0].nombre, "Original");
+});
+
+
+test("protege circuitos si el almacenamiento contiene JSON dañado", () => {
+  const original = "{circuitos-incompletos";
+  const entorno = crearEntorno(original);
+
+  assert.equal(entorno.circuitos.listar().length, 0);
+  assert.throws(
+    () => entorno.circuitos.crear({ nombre: "No sobrescribir" }),
+    /No se pudo guardar el circuito/
+  );
+  assert.equal(entorno.datos.get("electricpro_circuitos"), original);
+});
+
+test("rechaza circuitos con puntos de estructura inválida", () => {
+  const original = JSON.stringify([{
+    id: "circuito-1",
+    nombre: "Circuito dañado",
+    puntos: "no-es-array"
+  }]);
+  const entorno = crearEntorno(original);
+
+  assert.equal(entorno.circuitos.listar().length, 0);
+  assert.throws(
+    () => entorno.circuitos.crear({ nombre: "No sobrescribir" }),
+    /No se pudo guardar el circuito/
+  );
+  assert.equal(entorno.datos.get("electricpro_circuitos"), original);
 });
