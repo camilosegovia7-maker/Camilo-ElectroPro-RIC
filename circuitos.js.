@@ -1,9 +1,9 @@
 "use strict";
 
-// CAMILO ELECTROPRO RIC
+// CAMILO ElectricPro RIC
 // Módulo de diseño de circuitos eléctricos
 
-const CircuitosElectroPro = {
+const CircuitosElectricPro = {
 
   proyectos: [],
 
@@ -68,4 +68,4 @@ const CircuitosElectroPro = {
 
 };
 
-window.CircuitosElectroPro = CircuitosElectroPro;
+window.CircuitosElectricPro = CircuitosElectricPro;
