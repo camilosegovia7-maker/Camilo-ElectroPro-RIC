@@ -12,9 +12,11 @@ const source = fs.readFileSync(
   "utf8"
 );
 
-function crearEntorno(datosIniciales = []) {
+function crearEntorno(datosIniciales = [], valorCrudo) {
   const datos = new Map([
-    ["electricpro_motores", JSON.stringify(datosIniciales)]
+    ["electricpro_motores", valorCrudo === undefined
+      ? JSON.stringify(datosIniciales)
+      : valorCrudo]
   ]);
   let bloquearEscritura = false;
 
@@ -168,4 +170,30 @@ test("no elimina un motor cuando falla el guardado", () => {
     entorno.motores.consultarMotor(creado.motor.id).modelo,
     "BX"
   );
+});
+
+
+test("no sobrescribe una biblioteca de motores con JSON dañado", () => {
+  const original = "{motores-incompletos";
+  const entorno = crearEntorno([], original);
+
+  assert.equal(entorno.motores.listarMotores().length, 0);
+  const resultado = entorno.motores.registrarMotor({
+    fabricante: "FAAC",
+    modelo: "C720"
+  });
+  assert.equal(resultado.correcto, false);
+  assert.equal(entorno.datos.get("electricpro_motores"), original);
+});
+
+test("no descarta registros con estructura inválida en la biblioteca de motores", () => {
+  const original = JSON.stringify([
+    { fabricante: "FAAC", modelo: "C720" },
+    null
+  ]);
+  const entorno = crearEntorno([], original);
+
+  assert.equal(entorno.motores.listarMotores().length, 0);
+  assert.equal(entorno.motores.eliminarMotor("no-existe"), false);
+  assert.equal(entorno.datos.get("electricpro_motores"), original);
 });
