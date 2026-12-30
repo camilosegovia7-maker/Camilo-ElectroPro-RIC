@@ -117,22 +117,31 @@
     };
 
     listas.push(lista);
+    const activaAnterior = listaActiva;
     listaActiva = lista.id;
 
-    guardar();
-    renderizar();
+    if (!guardar()) {
+      listas = listas.filter(item => item.id !== lista.id);
+      listaActiva = activaAnterior;
+      return false;
+    }
 
+    renderizar();
     return lista;
   }
 
   function seleccionarLista(id) {
     if (!buscarLista(id)) return false;
 
+    const anterior = listaActiva;
     listaActiva = id;
 
-    guardar();
-    renderizar();
+    if (!guardar()) {
+      listaActiva = anterior;
+      return false;
+    }
 
+    renderizar();
     return true;
   }
 
@@ -153,11 +162,16 @@
     }));
 
     listas.push(copia);
+    const activaAnterior = listaActiva;
     listaActiva = copia.id;
 
-    guardar();
-    renderizar();
+    if (!guardar()) {
+      listas = listas.filter(lista => lista.id !== copia.id);
+      listaActiva = activaAnterior;
+      return false;
+    }
 
+    renderizar();
     return copia;
   }
 
@@ -167,19 +181,23 @@
       return false;
     }
 
-    const anterior = listas.length;
+    const listasAnteriores = listas;
+    const activaAnterior = listaActiva;
 
     listas = listas.filter(lista => lista.id !== id);
-
-    if (listas.length === anterior) return false;
+    if (listas.length === listasAnteriores.length) return false;
 
     if (!buscarLista(listaActiva)) {
       listaActiva = listas[0].id;
     }
 
-    guardar();
-    renderizar();
+    if (!guardar()) {
+      listas = listasAnteriores;
+      listaActiva = activaAnterior;
+      return false;
+    }
 
+    renderizar();
     return true;
   }
 
@@ -232,19 +250,24 @@
     const lista = listaActual();
     if (!lista) return false;
 
-    const anterior = lista.materiales.length;
+    const materialesAnteriores = lista.materiales;
+    const fechaAnterior = lista.fechaActualizacion;
 
     lista.materiales = lista.materiales.filter(
       material => material.id !== materialId
     );
 
-    if (anterior === lista.materiales.length) return false;
+    if (materialesAnteriores.length === lista.materiales.length) return false;
 
     lista.fechaActualizacion = new Date().toISOString();
 
-    guardar();
-    renderizar();
+    if (!guardar()) {
+      lista.materiales = materialesAnteriores;
+      lista.fechaActualizacion = fechaAnterior;
+      return false;
+    }
 
+    renderizar();
     return true;
   }
 
@@ -468,12 +491,18 @@
 
     if (!lista || !String(nombre).trim()) return false;
 
+    const nombreAnterior = lista.nombre;
+    const fechaAnterior = lista.fechaActualizacion;
     lista.nombre = String(nombre).trim();
     lista.fechaActualizacion = new Date().toISOString();
 
-    guardar();
-    renderizar();
+    if (!guardar()) {
+      lista.nombre = nombreAnterior;
+      lista.fechaActualizacion = fechaAnterior;
+      return false;
+    }
 
+    renderizar();
     return true;
   }
 
