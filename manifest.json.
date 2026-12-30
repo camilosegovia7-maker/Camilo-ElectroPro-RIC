@@ -1,0 +1,25 @@
+
+{
+  "id": "/Camilo-ElectroPro-RIC/",
+  "name": "Camilo ElectroPro RIC",
+  "short_name": "ElectroPro RIC",
+  "description": "Herramienta integral para diseño y cálculo de instalaciones eléctricas según normativa chilena RIC.",
+  "start_url": "/Camilo-ElectroPro-RIC/",
+  "scope": "/Camilo-ElectroPro-RIC/",
+  "display": "standalone",
+  "background_color": "#101820",
+  "theme_color": "#101820",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
