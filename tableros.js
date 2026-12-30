@@ -129,7 +129,11 @@
       };
 
       this.proyectos.push(tablero);
-      this.guardar();
+
+      if (!this.guardar()) {
+        this.proyectos = this.proyectos.filter(item => item.id !== tablero.id);
+        return null;
+      }
 
       return tablero;
     },
