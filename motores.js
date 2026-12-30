@@ -555,7 +555,14 @@
     fotoTemporal = "";
     nombreFotoTemporal = "";
 
-    iniciarModuloMotores();
+    // La interfaz ya está inicializada: actualizar la biblioteca
+    // directamente en vez de llamar otra vez al inicializador.
+    const buscar = document.getElementById("buscarMotor");
+    mostrarBibliotecaMotores(buscar ? buscar.value : "");
+    actualizarSelectorAsistencia();
+
+    const vista = document.getElementById("vistaFotoMotor");
+    if (vista) vista.innerHTML = "";
 
     return true;
   }
