@@ -32,6 +32,17 @@ jobs:
       - name: Configurar Android SDK
         uses: android-actions/setup-android@v4
 
+      - name: Validar código y manifiesto
+        run: |
+          for archivo in ./*.js; do
+            node --check "$archivo"
+          done
+          node -e "JSON.parse(require('fs').readFileSync('manifest.json', 'utf8')); JSON.parse(require('fs').readFileSync('package.json', 'utf8'));"
+          test -f index.html
+          test -f service-worker.js
+          test -f tableros.js
+          test -f calculos.js
+
       - name: Instalar dependencias
         run: npm install
 
