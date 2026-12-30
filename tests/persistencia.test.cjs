@@ -84,6 +84,25 @@ test("materiales: no informa eliminación de material si no se guardó", () => {
   );
 });
 
+
+test("materiales: revierte la fecha si falla agregar o actualizar un material", () => {
+  const entorno = cargarModulo("materiales.js", "electricpro_materiales");
+  const api = entorno.api;
+  const lista = api.obtenerListaActual();
+  const material = api.agregar({ nombre: "Protección", cantidad: 1, precio: 500 });
+  assert.ok(material);
+  const fechaAntesDeAgregar = lista.fechaActualizacion;
+
+  entorno.bloquear(true);
+  assert.equal(api.agregar({ nombre: "No guardado", cantidad: 1, precio: 100 }), false);
+  assert.equal(lista.fechaActualizacion, fechaAntesDeAgregar);
+
+  const fechaAntesDeActualizar = lista.fechaActualizacion;
+  assert.equal(api.actualizar(material.id, { precio: 900 }), false);
+  assert.equal(lista.fechaActualizacion, fechaAntesDeActualizar);
+  assert.equal(api.obtenerListaActual().materiales.find(item => item.id === material.id).precio, 500);
+});
+
 test("materiales: revierte el renombrado cuando falla la persistencia", () => {
   const entorno = cargarModulo("materiales.js", "electricpro_materiales");
   const api = entorno.api;
