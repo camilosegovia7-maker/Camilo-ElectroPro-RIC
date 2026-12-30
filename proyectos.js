@@ -15,6 +15,7 @@
   let proyectos = [];
   let proyectoActivo = null;
   let iniciado = false;
+  let almacenamientoBloqueado = false;
 
   function generarId() {
     return window.crypto && crypto.randomUUID
@@ -61,6 +62,11 @@
   }
 
   function guardarDatos() {
+    if (almacenamientoBloqueado) {
+      alert("Los proyectos guardados no se pudieron leer. Se bloqueó la escritura para proteger la información original.");
+      return false;
+    }
+
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
         version: VERSION,
@@ -100,6 +106,19 @@
       console.error("Error cargando proyectos:", error);
       proyectos = [];
       proyectoActivo = null;
+      almacenamientoBloqueado = true;
+      alert("No se pudieron leer los proyectos guardados. Se conservaron los datos originales y se bloquearon las escrituras para evitar su pérdida.");
+      return;
+    }
+
+    if (
+      datos !== null &&
+      !Array.isArray(datos) &&
+      !(datos && Array.isArray(datos.proyectos))
+    ) {
+      almacenamientoBloqueado = true;
+      alert("El formato de los proyectos guardados no es válido. Se conservaron los datos originales y se bloquearon las escrituras.");
+      return;
     }
 
     if (!proyectos.some(p => p.id === proyectoActivo)) {
