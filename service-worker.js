@@ -24,8 +24,7 @@ const ARCHIVOS = [
   "./automatismos.js",
   "./motores.js",
   "./exportar.js",
-  "./icon-192.png",
-  "./icon-512.png"
+  "./icon.svg"
 ];
 
 /* INSTALACIÓN Y CACHÉ INICIAL */
