@@ -151,6 +151,13 @@
       const tablero = this.buscar(id);
       if (!tablero) return false;
       const anterior = copiarObjeto(tablero);
+      const tensionNueva = cambios.tension !== undefined
+        ? numero(cambios.tension, -1)
+        : null;
+
+      if (cambios.tension !== undefined && tensionNueva <= 0) {
+        throw new Error("La tensión debe ser positiva.");
+      }
 
       const campos = [
         "nombre",
@@ -171,13 +178,7 @@
       });
 
       if (cambios.tension !== undefined) {
-        const tension = numero(cambios.tension, -1);
-
-        if (tension <= 0) {
-          throw new Error("La tensión debe ser positiva.");
-        }
-
-        tablero.tension = tension;
+        tablero.tension = tensionNueva;
       }
 
       tablero.fechaActualizacion = new Date().toISOString();
