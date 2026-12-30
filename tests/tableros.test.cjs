@@ -8,10 +8,14 @@ const vm = require("node:vm");
 
 function crearEntorno(valorInicial) {
   let valor = valorInicial;
+  let bloquearEscritura = false;
   const alertas = [];
   const localStorage = {
     getItem() { return valor; },
-    setItem(clave, nuevo) { valor = String(nuevo); }
+    setItem(clave, nuevo) {
+      if (bloquearEscritura) throw new Error("Escritura bloqueada en prueba");
+      valor = String(nuevo);
+    }
   };
   const sandbox = {
     window: {},
@@ -30,7 +34,8 @@ function crearEntorno(valorInicial) {
   return {
     api: sandbox.window.TablerosElectricPro,
     alertas,
-    leer() { return valor; }
+    leer() { return valor; },
+    bloquear(valor) { bloquearEscritura = valor; }
   };
 }
 
@@ -56,4 +61,33 @@ test("tableros: rechaza registros con componentes o circuitos inválidos", () =>
   assert.equal(entorno.api.listar().length, 0);
   assert.equal(entorno.api.crear({ nombre: "No debe sobrescribir" }), null);
   assert.equal(entorno.leer(), original);
+});
+
+
+test("tableros: revierte creación y edición si falla la persistencia", () => {
+  const entorno = crearEntorno(null);
+  const tablero = entorno.api.crear({ nombre: "Tablero inicial" });
+  assert.ok(tablero);
+  const original = JSON.stringify(tablero);
+  entorno.bloquear(true);
+
+  assert.equal(entorno.api.crear({ nombre: "No guardado" }), null);
+  assert.equal(entorno.api.actualizar(tablero.id, { nombre: "Nombre no guardado" }), false);
+  assert.equal(JSON.stringify(entorno.api.buscar(tablero.id)), original);
+  assert.equal(entorno.api.agregarComponente(tablero.id, { nombre: "Protección" }), false);
+  assert.equal(entorno.api.agregarCircuito(tablero.id, { nombre: "Circuito" }), false);
+  assert.equal(entorno.api.definirDimensiones(tablero.id, 30, 40, 20), false);
+  assert.equal(JSON.stringify(entorno.api.buscar(tablero.id)), original);
+});
+
+test("tableros: revierte eliminación y duplicación si falla la persistencia", () => {
+  const entorno = crearEntorno(null);
+  const tablero = entorno.api.crear({ nombre: "Tablero original" });
+  assert.ok(tablero);
+  entorno.bloquear(true);
+
+  assert.equal(entorno.api.duplicar(tablero.id), false);
+  assert.equal(entorno.api.eliminar(tablero.id), false);
+  assert.equal(entorno.api.listar().length, 1);
+  assert.equal(entorno.api.buscar(tablero.id).nombre, "Tablero original");
 });
