@@ -1,9 +1,9 @@
 "use strict";
 
-// CAMILO ELECTROPRO RIC
+// CAMILO ElectricPro RIC
 // Módulo de diseño de tableros eléctricos
 
-const TablerosElectroPro = {
+const TablerosElectricPro = {
 
   proyectos: [],
 
