@@ -46,6 +46,14 @@ jobs:
       - name: Instalar dependencias
         run: npm install
 
+      - name: Exportar lockfile de dependencias
+        uses: actions/upload-artifact@v4
+        with:
+          name: Camilo-ElectricPro-RIC-package-lock
+          path: package-lock.json
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Informar vulnerabilidades de dependencias
         run: |
           npm audit --json > /tmp/npm-audit.json || true
