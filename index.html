@@ -1,0 +1,67 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Camilo ElectroPro RIC</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101923;color:white;font-family:Arial}
+header{background:#087e91;padding:22px;text-align:center}
+header h1{margin:0;font-size:24px}
+header p{margin:8px 0 0}
+main{padding:16px}
+h2{color:#21c5d6}
+.menu{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+button{background:#1d3041;color:white;border:1px solid #087e91;border-radius:10px;padding:18px 8px;font-size:15px}
+button:active{background:#087e91}
+.panel{background:#1b2b39;padding:16px;border-radius:12px;margin-top:18px}
+input,select{width:100%;padding:12px;margin:8px 0;border-radius:7px;border:0}
+#resultado{color:#4ee6a0}
+footer{text-align:center;color:#9aabb8;padding:20px}
+</style>
+</head>
+<body>
+<header>
+<h1>⚡ CAMILO ELECTROPRO RIC</h1>
+<p>Ingeniería y diseño eléctrico</p>
+</header>
+<main>
+<h2>Panel principal</h2>
+<div class="menu">
+<button onclick="abrir('instalaciones')">🏠 Instalaciones</button>
+<button onclick="abrir('tableros')">⚡ Diseño de tableros</button>
+<button onclick="abrir('calculos')">📐 Cálculos eléctricos</button>
+<button onclick="abrir('planos')">📋 Planos eléctricos</button>
+<button onclick="abrir('documentos')">📄 Documentación PDF</button>
+<button onclick="abrir('ric')">📚 Normativa RIC</button>
+</div>
+<div class="panel" id="contenido">
+<h2>Bienvenido</h2>
+<p>Selecciona un módulo para comenzar.</p>
+</div>
+<footer>Camilo ElectroPro RIC · Versión 1.0</footer>
+</main>
+<script>
+function abrir(modulo){
+let c=document.getElementById("contenido");
+let paginas={
+instalaciones:"<h2>Instalaciones eléctricas</h2><select><option>Residencial</option><option>Comercial</option><option>Industrial</option></select><select><option>Monofásica</option><option>Trifásica</option></select>",
+tableros:"<h2>Diseño de tableros</h2><p>Próximamente: diseño manual, automático y mixto.</p>",
+calculos:"<h2>Cálculos eléctricos</h2><input id='potencia' type='number' placeholder='Potencia en watts'><input id='voltaje' type='number' placeholder='Voltaje'><button onclick='calcular()'>Calcular corriente</button><p id='resultado'></p>",
+planos:"<h2>Planos eléctricos</h2><p>Espacio de diseño y digitalización de planos.</p><input type='file' accept='image/*' capture='environment'>",
+documentos:"<h2>Documentación</h2><p>Generación de memorias de cálculo, materiales y PDF.</p>",
+ric:"<h2>Normativa RIC</h2><p>Biblioteca de pliegos técnicos RIC de Chile.</p>"
+};
+c.innerHTML=paginas[modulo];
+}
+function calcular(){
+let p=Number(document.getElementById('potencia').value);
+let v=Number(document.getElementById('voltaje').value);
+document.getElementById('resultado').innerText=
+p>0&&v>0?"Corriente aproximada: "+(p/v).toFixed(2)+" A":"Ingresa valores válidos";
+}
+</script>
+</body>
+</html>
