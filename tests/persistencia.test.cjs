@@ -132,3 +132,24 @@ test("proyectos: conserva asociaciones si falla el guardado al desvincular", () 
   assert.deepEqual(Array.from(proyecto.tablerosIds), ["tablero-1"]);
   assert.deepEqual(Array.from(proyecto.listasMaterialesIds), ["lista-1"]);
 });
+
+
+test("proyectos: revierte asociaciones y fecha si falla guardar al vincular", () => {
+  const entorno = cargarModulo("proyectos.js", "electricpro_proyectos", {
+    window: {
+      TablerosElectricPro: { buscar: id => id === "tablero-2" ? { id } : null },
+      MaterialesElectricPro: { buscarLista: id => id === "lista-2" ? { id } : null }
+    }
+  });
+  const api = entorno.api;
+  const proyecto = api.crear({ nombre: "Proyecto de vinculación" });
+  assert.ok(proyecto);
+  const fechaAnterior = proyecto.fechaActualizacion;
+
+  entorno.bloquear(true);
+  assert.equal(api.vincularTablero(proyecto.id, "tablero-2"), false);
+  assert.equal(api.vincularListaMateriales(proyecto.id, "lista-2"), false);
+  assert.deepEqual(Array.from(proyecto.tablerosIds), []);
+  assert.deepEqual(Array.from(proyecto.listasMaterialesIds), []);
+  assert.equal(proyecto.fechaActualizacion, fechaAnterior);
+});
