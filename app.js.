@@ -58,10 +58,10 @@ const ElectricPro = {
       Number(corriente) *
       Number(factor);
   }
-};
+}; 
 
 document.addEventListener("DOMContentLoaded", () => {
-  ElectroPro.iniciar();
+  ElectricPro.iniciar();
 });
 
-window.ElectroPro = ElectroPro;
+window.ElectricPro = ElectricPro;
