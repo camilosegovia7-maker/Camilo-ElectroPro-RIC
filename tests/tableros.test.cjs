@@ -91,3 +91,19 @@ test("tableros: revierte eliminación y duplicación si falla la persistencia", 
   assert.equal(entorno.api.listar().length, 1);
   assert.equal(entorno.api.buscar(tablero.id).nombre, "Tablero original");
 });
+
+
+test("tableros: rechaza tensión inválida sin aplicar otros cambios", () => {
+  const entorno = crearEntorno(null);
+  const tablero = entorno.api.crear({ nombre: "Tablero sin cambios" });
+  const original = JSON.stringify(tablero);
+
+  assert.throws(
+    () => entorno.api.actualizar(tablero.id, {
+      nombre: "Cambio parcial",
+      tension: 0
+    }),
+    /tensión debe ser positiva/
+  );
+  assert.equal(JSON.stringify(entorno.api.buscar(tablero.id)), original);
+});
