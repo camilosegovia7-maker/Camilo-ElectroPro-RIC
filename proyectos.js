@@ -112,13 +112,28 @@
       return;
     }
 
-    if (
-      datos !== null &&
-      !Array.isArray(datos) &&
-      !(datos && Array.isArray(datos.proyectos))
-    ) {
+    const proyectosLeidos = Array.isArray(datos)
+      ? datos
+      : datos && datos.proyectos;
+
+    const estructuraValida =
+      datos === null ||
+      (
+        Array.isArray(proyectosLeidos) &&
+        proyectosLeidos.every(proyecto =>
+          proyecto &&
+          typeof proyecto === "object" &&
+          !Array.isArray(proyecto) &&
+          (proyecto.tablerosIds === undefined ||
+            Array.isArray(proyecto.tablerosIds)) &&
+          (proyecto.listasMaterialesIds === undefined ||
+            Array.isArray(proyecto.listasMaterialesIds))
+        )
+      );
+
+    if (!estructuraValida) {
       almacenamientoBloqueado = true;
-      alert("El formato de los proyectos guardados no es válido. Se conservaron los datos originales y se bloquearon las escrituras.");
+      alert("La estructura de los proyectos guardados no es válida. Se conservaron los datos originales y se bloquearon las escrituras.");
       return;
     }
 
