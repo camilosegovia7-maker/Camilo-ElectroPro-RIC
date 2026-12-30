@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">Camilo ElectricPro RIC</title>
+  <desc id="desc">Engranaje plateado y rayo dorado sobre fondo negro con textura de fibra de carbono.</desc>
+  <defs>
+    <linearGradient id="carbon" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#20242a"/>
+      <stop offset=".5" stop-color="#080a0d"/>
+      <stop offset="1" stop-color="#171b20"/>
+    </linearGradient>
+    <pattern id="weave" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M0 0h12v12H0zM12 12h12v12H12z" fill="#343a42" opacity=".42"/>
+      <path d="M12 0h12v12H12zM0 12h12v12H0z" fill="#050608" opacity=".9"/>
+      <path d="M0 12h12M12 0v12M12 24h12M24 12v12" stroke="#68717b" stroke-width="1" opacity=".16"/>
+    </pattern>
+    <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset=".28" stop-color="#cbd2d9"/>
+      <stop offset=".58" stop-color="#737e89"/>
+      <stop offset=".82" stop-color="#e4e9ee"/>
+      <stop offset="1" stop-color="#858f99"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#fff0a6"/>
+      <stop offset=".38" stop-color="#ffc629"/>
+      <stop offset="1" stop-color="#bd7100"/>
+    </linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="7"/>
+      <feOffset dy="5"/>
+      <feComponentTransfer><feFuncA type="linear" slope=".55"/></feComponentTransfer>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="512" height="512" rx="92" fill="url(#carbon)"/>
+  <rect width="512" height="512" rx="92" fill="url(#weave)" opacity=".78"/>
+  <rect x="13" y="13" width="486" height="486" rx="81" fill="none" stroke="#747d87" stroke-opacity=".32" stroke-width="3"/>
+  <g filter="url(#shadow)" transform="translate(4 0)">
+    <path fill="url(#steel)" fill-rule="evenodd" stroke="#eef2f5" stroke-width="5" stroke-linejoin="round" d="M235 72h42l10 34a153 153 0 0 1 25 10l30-18 30 30-18 30a153 153 0 0 1 10 25l34 10v42l-34 10a153 153 0 0 1-10 25l18 30-30 30-30-18a153 153 0 0 1-25 10l-10 34h-42l-10-34a153 153 0 0 1-25-10l-30 18-30-30 18-30a153 153 0 0 1-10-25l-34-10v-42l34-10a153 153 0 0 1 10-25l-18-30 30-30 30 18a153 153 0 0 1 25-10z M256 169a66 66 0 1 0 0 132a66 66 0 0 0 0-132z"/>
+    <circle cx="256" cy="235" r="47" fill="#11161c" stroke="#aeb7c0" stroke-width="7"/>
+    <path d="M278 119l-78 135h54l-20 98 82-145h-55z" fill="url(#gold)" stroke="#fff0a6" stroke-width="5" stroke-linejoin="round"/>
+  </g>
+  <path d="M110 420h292" stroke="#d4a02c" stroke-opacity=".6" stroke-width="4" stroke-linecap="round"/>
+</svg>
