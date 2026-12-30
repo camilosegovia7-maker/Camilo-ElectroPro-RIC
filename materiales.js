@@ -687,10 +687,7 @@
      ========================================================= */
 
   function iniciar() {
-    if (iniciado) {
-      renderizar();
-      return true;
-    }
+    if (iniciado) return true;
 
     iniciado = true;
     renderizar();
