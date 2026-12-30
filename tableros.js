@@ -107,7 +107,11 @@
       };
 
       this.proyectos.push(tablero);
-      this.guardar();
+
+      if (!this.guardar()) {
+        this.proyectos = this.proyectos.filter(item => item.id !== tablero.id);
+        return null;
+      }
 
       return tablero;
     },
@@ -333,7 +337,11 @@
       }));
 
       this.proyectos.push(copia);
-      this.guardar();
+
+      if (!this.guardar()) {
+        this.proyectos = this.proyectos.filter(item => item.id !== copia.id);
+        return false;
+      }
 
       return copia;
     },
@@ -380,6 +388,8 @@
         );
       }
 
+      const proyectosAnteriores = this.proyectos;
+
       this.proyectos = validos.map(t => ({
         ...t,
         id: nuevoId(),
@@ -398,9 +408,12 @@
         }
       }));
 
-      this.guardar();
-      renderizar();
+      if (!this.guardar()) {
+        this.proyectos = proyectosAnteriores;
+        return false;
+      }
 
+      renderizar();
       return this.proyectos;
     },
 
