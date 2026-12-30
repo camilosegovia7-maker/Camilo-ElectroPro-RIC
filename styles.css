@@ -1,0 +1,127 @@
+:root {
+  --fondo: #101820;
+  --panel: #1b2935;
+  --dorado: #d9a927;
+  --texto: #f5f7fa;
+  --secundario: #aebbc6;
+  --borde: #344553;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: Arial, sans-serif;
+  line-height: 1.6;
+}
+
+header {
+  background: #0b1219;
+  padding: 22px 16px;
+  text-align: center;
+  border-bottom: 2px solid var(--dorado);
+}
+
+header h1 {
+  color: var(--dorado);
+  margin: 0;
+  font-size: 27px;
+}
+
+header p {
+  color: var(--secundario);
+}
+
+main {
+  width: 100%;
+  max-width: 1100px;
+  margin: auto;
+  padding: 20px;
+}
+
+section, .card, .modulo {
+  background: var(--panel);
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  padding: 18px;
+  margin-bottom: 18px;
+}
+
+h2, h3 {
+  color: var(--dorado);
+}
+
+button, .boton {
+  background: var(--dorado);
+  color: #101820;
+  border: none;
+  border-radius: 8px;
+  padding: 12px 18px;
+  font-weight: bold;
+  cursor: pointer;
+  margin: 5px;
+}
+
+button:hover, .boton:hover {
+  background: #f0c34b;
+}
+
+input, select, textarea {
+  width: 100%;
+  padding: 12px;
+  margin: 8px 0;
+  background: #101820;
+  color: white;
+  border: 1px solid var(--borde);
+  border-radius: 7px;
+}
+
+label {
+  display: block;
+  color: var(--secundario);
+  margin-top: 10px;
+}
+
+a {
+  color: var(--dorado);
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+footer {
+  text-align: center;
+  padding: 20px;
+  color: var(--secundario);
+  border-top: 1px solid var(--borde);
+}
+
+@media (max-width: 600px) {
+  header h1 {
+    font-size: 22px;
+  }
+
+  main {
+    padding: 12px;
+  }
+
+  section, .card, .modulo {
+    padding: 14px;
+  }
+
+  button, .boton {
+    width: 100%;
+    margin: 5px 0;
+  }
+}
