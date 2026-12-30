@@ -1,4 +1,4 @@
-name: Validacion temporal de inicializacion
+name: Validacion temporal APK ElectricPro
 
 on:
   push:
@@ -10,7 +10,8 @@ permissions:
   contents: read
 
 jobs:
-  validar:
+  build:
+    name: Validar y compilar APK
     runs-on: ubuntu-latest
     steps:
       - name: Descargar repositorio
@@ -19,11 +20,43 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Validar sintaxis JavaScript
+      - name: Configurar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Configurar Android SDK
+        uses: android-actions/setup-android@v4
+      - name: Validar código y manifiestos
         run: |
           for archivo in ./*.js; do
             node --check "$archivo"
           done
-      - name: Validar manifiestos
-        run: |
           node -e "JSON.parse(require('fs').readFileSync('manifest.json', 'utf8')); JSON.parse(require('fs').readFileSync('package.json', 'utf8'));"
+          test -f index.html
+          test -f service-worker.js
+          test -f tableros.js
+          test -f calculos.js
+      - name: Instalar dependencias
+        run: npm install
+      - name: Preparar archivos web
+        run: |
+          mkdir -p www
+          cp index.html styles.css manifest.json www/
+          cp ./*.js www/
+          test -f www/index.html
+          test -f www/tableros.js
+      - name: Crear proyecto Android
+        run: npx cap add android
+      - name: Sincronizar aplicación
+        run: npx cap sync android
+      - name: Generar APK
+        working-directory: android
+        run: ./gradlew assembleDebug
+      - name: Publicar APK de validación
+        uses: actions/upload-artifact@v4
+        with:
+          name: Camilo-ElectricPro-RIC-APK-validacion
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
