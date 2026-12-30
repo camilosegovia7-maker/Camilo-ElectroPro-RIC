@@ -4,15 +4,17 @@
 /* =========================================================
    CAMILO ELECTRICPRO RIC
    APLICACION PRINCIPAL E INTEGRACION
-   VERSION 5.1.0
+   VERSION 5.2.0
    ========================================================= */
 
 (function () {
 
-  const VERSION = "5.1.0";
+  const VERSION = "5.2.0";
   const NOMBRE = "Camilo ElectricPro RIC";
+  const STORAGE_KEY = "electricpro_seccion_activa";
 
   let inicializada = false;
+  let navegacionInstalada = false;
 
   const SECCIONES = [
     "inicio",
@@ -37,23 +39,35 @@
 
   function mostrarSeccion(id) {
 
-    if (!SECCIONES.includes(id)) return false;
+    id = String(id || "").trim();
+
+    if (!SECCIONES.includes(id)) {
+      console.warn("Sección no reconocida:", id);
+      return false;
+    }
 
     const destino = obtenerElemento(id);
 
-    if (!destino) return false;
+    if (!destino) {
+      console.error("No existe la sección:", id);
+      return false;
+    }
 
     SECCIONES.forEach(seccion => {
 
       const elemento = obtenerElemento(seccion);
-
       if (!elemento) return;
 
       const activa = seccion === id;
 
-      elemento.classList.toggle("active", activa);
       elemento.hidden = !activa;
+      elemento.classList.toggle("active", activa);
       elemento.style.display = activa ? "block" : "none";
+
+      elemento.setAttribute(
+        "aria-hidden",
+        activa ? "false" : "true"
+      );
 
     });
 
@@ -62,6 +76,7 @@
       const activo = boton.dataset.seccion === id;
 
       boton.classList.toggle("activo", activo);
+      boton.classList.toggle("active", activo);
 
       boton.setAttribute(
         "aria-current",
@@ -71,11 +86,10 @@
     });
 
     try {
-      localStorage.setItem(
-        "electricpro_seccion_activa",
-        id
-      );
-    } catch (_) {}
+      localStorage.setItem(STORAGE_KEY, id);
+    } catch (error) {
+      console.warn("No se pudo guardar la sección activa:", error);
+    }
 
     window.scrollTo({
       top: 0,
@@ -87,9 +101,19 @@
 
   function instalarNavegacion() {
 
+    if (navegacionInstalada) return;
+
+    navegacionInstalada = true;
+
     document.addEventListener("click", function (evento) {
 
-      const boton = evento.target.closest("[data-seccion]");
+      const objetivo = evento.target;
+
+      if (!objetivo || typeof objetivo.closest !== "function") {
+        return;
+      }
+
+      const boton = objetivo.closest("[data-seccion]");
 
       if (!boton) return;
 
@@ -108,11 +132,7 @@
     let seccion = "inicio";
 
     try {
-
-      seccion = localStorage.getItem(
-        "electricpro_seccion_activa"
-      ) || "inicio";
-
+      seccion = localStorage.getItem(STORAGE_KEY) || "inicio";
     } catch (_) {}
 
     if (!mostrarSeccion(seccion)) {
@@ -124,23 +144,41 @@
      INICIO DE MODULOS
   ========================================= */
 
-  function iniciarModulo(nombre, metodo) {
+  function iniciarModulo(nombre) {
+
+    const modulo = window[nombre];
+
+    if (!modulo) {
+      console.warn("Módulo no disponible:", nombre);
+      return false;
+    }
 
     try {
 
-      const modulo = window[nombre];
+      // Las versiones actuales utilizan iniciar().
+      if (typeof modulo.iniciar === "function") {
 
-      if (
-        modulo &&
-        typeof modulo[metodo] === "function"
-      ) {
-
-        modulo[metodo]();
+        modulo.iniciar();
 
         console.info("Módulo iniciado:", nombre);
-
         return true;
       }
+
+      // Compatibilidad con versiones que utilizan renderizar().
+      if (typeof modulo.renderizar === "function") {
+
+        modulo.renderizar();
+
+        console.info("Módulo iniciado mediante renderizar:", nombre);
+        return true;
+      }
+
+      console.info(
+        "Módulo disponible sin inicializador visual:",
+        nombre
+      );
+
+      return true;
 
     } catch (error) {
 
@@ -149,31 +187,26 @@
         error
       );
 
+      return false;
     }
-
-    console.warn(
-      "Módulo o método no disponible:",
-      nombre,
-      metodo
-    );
-
-    return false;
   }
 
   function iniciarModulos() {
 
-    iniciarModulo("ProyectosElectricPro", "renderizar");
+    iniciarModulo("ProyectosElectricPro");
 
-    iniciarModulo("TablerosElectricPro", "renderizar");
+    iniciarModulo("TablerosElectricPro");
 
-    iniciarModulo("MaterialesElectricPro", "renderizar");
+    iniciarModulo("MaterialesElectricPro");
 
-    iniciarModulo("AutomatismosElectricPro", "renderizar");
+    iniciarModulo("AutomatismosElectricPro");
 
-    // Este módulo utiliza iniciar() en la versión 5.1.0.
-    iniciarModulo("ModulosElectricPro", "iniciar");
+    iniciarModulo("ModulosElectricPro");
 
-    iniciarModulo("MotoresPortones", "renderizar");
+    iniciarModulo("MotoresPortones");
+
+    // CircuitosElectricPro administra datos y almacenamiento.
+    // No requiere inicializador visual en su versión actual.
 
   }
 
@@ -239,7 +272,6 @@
       const prueba = "__electricpro_test__";
 
       localStorage.setItem(prueba, "ok");
-
       localStorage.removeItem(prueba);
 
       return true;
@@ -264,13 +296,13 @@
     return {
 
       nombre: NOMBRE,
-
       version: VERSION,
-
       inicializada,
 
       almacenamientoDisponible:
         comprobarAlmacenamiento(),
+
+      navegacionInstalada,
 
       modulos: {
 
@@ -305,8 +337,6 @@
 
     if (inicializada) return;
 
-    inicializada = true;
-
     controlarErrores();
 
     instalarNavegacion();
@@ -320,16 +350,16 @@
     const almacenamiento = comprobarAlmacenamiento();
 
     if (!almacenamiento) {
-
       console.warn(
         "El almacenamiento local no está disponible."
       );
-
     }
+
+    inicializada = true;
 
     console.info(
       NOMBRE + " versión " + VERSION +
-      " inicializada."
+      " inicializada correctamente."
     );
 
     console.info(
