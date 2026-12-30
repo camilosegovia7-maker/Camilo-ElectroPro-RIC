@@ -220,3 +220,33 @@ test("proyectos: conserva datos originales si el almacenamiento contiene JSON da
   assert.equal(entorno.api.crear({ nombre: "No debe sobrescribir" }), null);
   assert.equal(entorno.datos.get("electricpro_proyectos"), original);
 });
+
+
+test("materiales: no descarta listas o materiales con estructura inválida", () => {
+  const original = JSON.stringify({
+    listas: [{ id: "lista-con-datos", nombre: "Lista", materiales: "dato-inválido" }]
+  });
+  const entorno = cargarModulo("materiales.js", "electricpro_materiales", {
+    storageData: { electricpro_materiales: original }
+  });
+
+  assert.equal(entorno.api.crearLista("No debe sobrescribir"), false);
+  assert.equal(entorno.datos.get("electricpro_materiales"), original);
+});
+
+test("proyectos: no elimina asociaciones con estructura inválida al cargar", () => {
+  const original = JSON.stringify({
+    proyectos: [{
+      id: "proyecto-con-asociacion",
+      nombre: "Proyecto",
+      tablerosIds: "asociación-inválida",
+      listasMaterialesIds: ["lista-existente"]
+    }]
+  });
+  const entorno = cargarModulo("proyectos.js", "electricpro_proyectos", {
+    storageData: { electricpro_proyectos: original }
+  });
+
+  assert.equal(entorno.api.crear({ nombre: "No debe sobrescribir" }), null);
+  assert.equal(entorno.datos.get("electricpro_proyectos"), original);
+});
