@@ -1,14 +1,14 @@
 "use strict";
 
-// CAMILO ELECTROPRO RIC
+// Camilo ElectricPro RIC.
 // Aplicación principal
 
-const ElectroPro = {
-  nombre: "Camilo ElectroPro RIC",
+const ElectricPro = {
+  nombre: "Camilo ElectricPro RIC.",
   version: "1.0.0",
 
   iniciar() {
-    console.log("Camilo ElectroPro RIC iniciado.");
+    console.log("Camilo ElectricPro RIC iniciado.");
 
     const version = document.getElementById("version-app");
     if (version) {
