@@ -293,5 +293,30 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
+  
+<script>
+let instalacionPendiente = null;
+
+window.addEventListener('beforeinstallprompt', (evento) => {
+  evento.preventDefault();
+  instalacionPendiente = evento;
+
+  const boton = document.createElement('button');
+  boton.textContent = '📲 Instalar ElectroPro RIC';
+  boton.style.cssText =
+    'position:fixed;bottom:15px;right:15px;z-index:9999;padding:15px;background:#1677e8;color:white;border:0;border-radius:12px;font-weight:bold';
+
+  boton.onclick = async () => {
+    if (!instalacionPendiente) return;
+    instalacionPendiente.prompt();
+    await instalacionPendiente.userChoice;
+    instalacionPendiente = null;
+    boton.remove();
+  };
+
+  document.body.appendChild(boton);
+});
+</script>
+
 </body>
 </html>
