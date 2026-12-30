@@ -1,15 +1,15 @@
 "use strict";
 
-// CAMILO ELECTROPRO RIC
+// CAMILO ElectricPro RIC
 // Gestión de proyectos independientes
 
-const ProyectosElectroPro = {
+const ProyectosElectricPro = {
 
   proyectos: [],
 
   cargar() {
     try {
-      const datos = localStorage.getItem("electropro_proyectos");
+      const datos = localStorage.getItem("ElectricPro_proyectos");
       this.proyectos = datos ? JSON.parse(datos) : [];
       return this.proyectos;
     } catch (error) {
@@ -20,7 +20,7 @@ const ProyectosElectroPro = {
 
   guardar() {
     localStorage.setItem(
-      "electropro_proyectos",
+      "ElectricPro_proyectos",
       JSON.stringify(this.proyectos)
     );
     return true;
