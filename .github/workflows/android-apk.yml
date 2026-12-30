@@ -46,6 +46,9 @@ jobs:
       - name: Instalar dependencias
         run: npm install
 
+      - name: Ejecutar pruebas unitarias
+        run: npm test
+
       - name: Preparar archivos web
         run: |
           mkdir -p www
