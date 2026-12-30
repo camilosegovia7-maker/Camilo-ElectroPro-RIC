@@ -41,25 +41,70 @@
     return JSON.parse(JSON.stringify(objeto));
   }
 
+  let almacenamientoListo = false;
+
   function cargar() {
+    let valor;
+
     try {
-      const datos = JSON.parse(
-        localStorage.getItem(STORAGE_KEY) || "[]"
-      );
-
-      return Array.isArray(datos)
-        ? datos.filter(t =>
-            t &&
-            typeof t === "object" &&
-            Array.isArray(t.componentes) &&
-            Array.isArray(t.circuitos)
-          )
-        : [];
-
+      valor = localStorage.getItem(STORAGE_KEY);
     } catch (error) {
-      console.error("Error al cargar tableros:", error);
+      console.error("Error leyendo tableros:", error);
+      alert(
+        "No se pudieron leer los tableros guardados. " +
+        "Por seguridad, los guardados quedarán bloqueados para " +
+        "evitar sobrescribir información existente."
+      );
       return [];
     }
+
+    if (valor === null) {
+      almacenamientoListo = true;
+      return [];
+    }
+
+    let datos;
+
+    try {
+      datos = JSON.parse(valor);
+    } catch (error) {
+      console.error("Datos de tableros dañados:", error);
+      alert(
+        "Los datos guardados de tableros están dañados o no se " +
+        "pueden interpretar. No se modificaron y los guardados " +
+        "quedarán bloqueados para proteger la información."
+      );
+      return [];
+    }
+
+    if (!Array.isArray(datos)) {
+      console.error("El almacenamiento de tableros no contiene una lista.");
+      alert(
+        "El formato de los tableros guardados no es válido. " +
+        "No se modificaron los datos y se bloquearon los guardados."
+      );
+      return [];
+    }
+
+    const registrosValidos = datos.every(tablero =>
+      tablero &&
+      typeof tablero === "object" &&
+      !Array.isArray(tablero) &&
+      Array.isArray(tablero.componentes) &&
+      Array.isArray(tablero.circuitos)
+    );
+
+    if (!registrosValidos) {
+      console.error("Hay tableros con estructura no válida.");
+      alert(
+        "Uno o más tableros guardados tienen un formato no válido. " +
+        "No se modificaron los datos y se bloquearon los guardados."
+      );
+      return [];
+    }
+
+    almacenamientoListo = true;
+    return datos;
   }
 
   const TablerosElectricPro = {
@@ -68,6 +113,14 @@
     proyectos: cargar(),
 
     guardar() {
+      if (!almacenamientoListo) {
+        console.error(
+          "Guardado bloqueado: el almacenamiento de tableros " +
+          "no se pudo validar al iniciar."
+        );
+        return false;
+      }
+
       try {
         localStorage.setItem(
           STORAGE_KEY,
