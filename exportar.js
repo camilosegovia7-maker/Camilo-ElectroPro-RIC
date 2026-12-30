@@ -1,16 +1,15 @@
 
-
 "use strict";
 
 /* =========================================================
    CAMILO ELECTRICPRO RIC
    EXPORTACION DE INFORMES Y RESPALDOS
-   VERSION 5.0.0
+   VERSION 5.1.0
    ========================================================= */
 
 (function () {
 
-  const VERSION = "5.0.0";
+  const VERSION = "5.1.0";
 
   const CLAVES = [
     "electricpro_proyectos",
@@ -22,6 +21,10 @@
     "electricpro_motores"
   ];
 
+  /* =====================================================
+     UTILIDADES
+     ===================================================== */
+
   function escapar(valor) {
     return String(valor ?? "").replace(/[&<>"']/g, function (c) {
       return {
@@ -30,7 +33,7 @@
         ">": "&gt;",
         '"': "&quot;",
         "'": "&#39;"
-      }[c];
+      }[c]);
     });
   }
 
@@ -44,79 +47,23 @@
     }
   }
 
-  function obtenerDatos() {
-    const datos = {};
+  function obtenerArray(datos, propiedades) {
+    if (Array.isArray(datos)) return datos;
 
-    CLAVES.forEach(clave => {
-      datos[clave] = leerAlmacenamiento(clave);
-    });
+    if (!datos || typeof datos !== "object") return [];
 
-    datos.fechaRespaldo = new Date().toISOString();
-    datos.versionExportador = VERSION;
-
-    return datos;
-  }
-
-  function obtenerProyecto() {
-    const api = window.ProyectosElectricPro;
-
-    if (api && typeof api.obtenerActivo === "function") {
-      return api.obtenerActivo();
+    for (const propiedad of propiedades) {
+      if (Array.isArray(datos[propiedad])) {
+        return datos[propiedad];
+      }
     }
 
-    const datos = leerAlmacenamiento("electricpro_proyectos");
-
-    if (!datos) return null;
-
-    if (Array.isArray(datos)) return datos[0] || null;
-
-    if (Array.isArray(datos.proyectos)) {
-      return datos.proyectos.find(
-        p => p.id === datos.proyectoActivo
-      ) || datos.proyectos[0] || null;
-    }
-
-    return null;
+    return [];
   }
 
-  function obtenerMateriales() {
-    const datos = leerAlmacenamiento("electricpro_materiales");
-
-    if (!datos) return [];
-
-    if (Array.isArray(datos)) return datos;
-
-    const lista = Array.isArray(datos.listas)
-      ? datos.listas.find(l => l.id === datos.listaActiva)
-      : null;
-
-    return lista && Array.isArray(lista.materiales)
-      ? lista.materiales
-      : [];
-  }
-
-  function obtenerTableros() {
-    const datos = leerAlmacenamiento("electricpro_tableros");
-
-    if (!datos) return [];
-
-    if (Array.isArray(datos)) return datos;
-
-    return Array.isArray(datos.tableros)
-      ? datos.tableros
-      : [];
-  }
-
-  function obtenerCircuitos() {
-    const datos = leerAlmacenamiento("electricpro_circuitos");
-
-    if (!datos) return [];
-
-    if (Array.isArray(datos)) return datos;
-
-    return Array.isArray(datos.circuitos)
-      ? datos.circuitos
-      : [];
+  function tieneId(lista, id) {
+    return Array.isArray(lista) &&
+      lista.some(item => String(item) === String(id));
   }
 
   function moneda(valor) {
@@ -126,6 +73,202 @@
       maximumFractionDigits: 0
     }).format(Number(valor) || 0);
   }
+
+  function fechaActual() {
+    return new Date().toLocaleDateString("es-CL");
+  }
+
+  /* =====================================================
+     RESPALDO GENERAL
+     ===================================================== */
+
+  function obtenerDatos() {
+    const datos = {};
+
+    CLAVES.forEach(clave => {
+      datos[clave] = leerAlmacenamiento(clave);
+    });
+
+    datos.aplicacion = "Camilo ElectricPro RIC";
+    datos.fechaRespaldo = new Date().toISOString();
+    datos.versionExportador = VERSION;
+
+    return datos;
+  }
+
+  /* =====================================================
+     PROYECTOS
+     ===================================================== */
+
+  function obtenerProyectos() {
+    const datos = leerAlmacenamiento("electricpro_proyectos");
+
+    return obtenerArray(datos, ["proyectos"]);
+  }
+
+  function obtenerProyecto() {
+    const datos = leerAlmacenamiento("electricpro_proyectos");
+
+    if (!datos) return null;
+
+    if (Array.isArray(datos)) {
+      return datos[0] || null;
+    }
+
+    if (typeof datos !== "object") return null;
+
+    const proyectos = obtenerArray(datos, ["proyectos"]);
+
+    if (!proyectos.length) return null;
+
+    const activo =
+      datos.proyectoActivo ??
+      datos.proyectoActivoId ??
+      datos.proyectoSeleccionado ??
+      datos.activo;
+
+    if (activo && typeof activo === "object") {
+      return proyectos.find(p => p.id === activo.id) ||
+        activo;
+    }
+
+    if (activo !== undefined && activo !== null) {
+      const encontrado = proyectos.find(
+        p => String(p.id) === String(activo)
+      );
+
+      if (encontrado) return encontrado;
+    }
+
+    return proyectos[0] || null;
+  }
+
+  /* =====================================================
+     TABLEROS
+     ===================================================== */
+
+  function obtenerTodosTableros() {
+    const datos = leerAlmacenamiento("electricpro_tableros");
+
+    return obtenerArray(datos, ["tableros"]);
+  }
+
+  function obtenerTableros() {
+    const tableros = obtenerTodosTableros();
+    const proyecto = obtenerProyecto();
+
+    if (!proyecto) return tableros;
+
+    const ids = proyecto.tablerosIds;
+
+    if (Array.isArray(ids)) {
+      return tableros.filter(tablero =>
+        tieneId(ids, tablero.id)
+      );
+    }
+
+    const asociados = tableros.filter(tablero =>
+      String(tablero.proyectoId || tablero.idProyecto || "") ===
+      String(proyecto.id)
+    );
+
+    return asociados.length ? asociados : tableros;
+  }
+
+  /* =====================================================
+     CIRCUITOS
+     ===================================================== */
+
+  function obtenerTodosCircuitos() {
+    const datos = leerAlmacenamiento("electricpro_circuitos");
+
+    return obtenerArray(datos, ["circuitos"]);
+  }
+
+  function obtenerCircuitos() {
+    const circuitos = obtenerTodosCircuitos();
+    const proyecto = obtenerProyecto();
+
+    if (!proyecto) return circuitos;
+
+    const tableros = obtenerTableros();
+    const idsTableros = tableros.map(t => String(t.id));
+
+    const asociados = circuitos.filter(circuito => {
+      const proyectoId =
+        circuito.proyectoId || circuito.idProyecto;
+
+      const tableroId =
+        circuito.tableroId || circuito.idTablero;
+
+      if (proyectoId &&
+          String(proyectoId) === String(proyecto.id)) {
+        return true;
+      }
+
+      if (tableroId && idsTableros.length) {
+        return idsTableros.includes(String(tableroId));
+      }
+
+      return false;
+    });
+
+    return asociados.length ? asociados : circuitos;
+  }
+
+  /* =====================================================
+     MATERIALES
+     ===================================================== */
+
+  function obtenerListasMateriales() {
+    const datos = leerAlmacenamiento("electricpro_materiales");
+
+    return obtenerArray(datos, ["listas"]);
+  }
+
+  function obtenerMateriales() {
+    const datos = leerAlmacenamiento("electricpro_materiales");
+
+    if (!datos) return [];
+
+    if (Array.isArray(datos)) return datos;
+
+    const listas = obtenerArray(datos, ["listas"]);
+    const proyecto = obtenerProyecto();
+
+    if (!listas.length) return [];
+
+    if (proyecto &&
+        Array.isArray(proyecto.listasMaterialesIds)) {
+
+      const vinculadas = listas.filter(lista =>
+        tieneId(proyecto.listasMaterialesIds, lista.id)
+      );
+
+      return vinculadas.flatMap(lista =>
+        (Array.isArray(lista.materiales)
+          ? lista.materiales
+          : []).map(material => ({
+            ...material,
+            nombreLista: lista.nombre || lista.nombreLista || ""
+          }))
+      );
+    }
+
+    const activa = listas.find(lista =>
+      String(lista.id) === String(datos.listaActiva)
+    );
+
+    if (activa && Array.isArray(activa.materiales)) {
+      return activa.materiales;
+    }
+
+    return [];
+  }
+
+  /* =====================================================
+     INFORME: MATERIALES
+     ===================================================== */
 
   function totalMateriales(materiales) {
     return materiales.reduce((total, material) => {
@@ -137,7 +280,7 @@
 
   function tablaMateriales(materiales) {
     if (!materiales.length) {
-      return "<p>No hay materiales registrados en la lista activa.</p>";
+      return "<p>No hay materiales registrados o vinculados al proyecto.</p>";
     }
 
     const filas = materiales.map(material => {
@@ -146,8 +289,9 @@
 
       return `
         <tr>
-          <td>${escapar(material.nombre)}</td>
+          <td>${escapar(material.nombre || "")}</td>
           <td>${escapar(material.detalle || "")}</td>
+          <td>${escapar(material.nombreLista || "")}</td>
           <td>${escapar(cantidad)}</td>
           <td>${escapar(material.unidad || "")}</td>
           <td>${moneda(precio)}</td>
@@ -162,6 +306,7 @@
           <tr>
             <th>Material</th>
             <th>Detalle</th>
+            <th>Lista</th>
             <th>Cantidad</th>
             <th>Unidad</th>
             <th>Precio unitario</th>
@@ -170,9 +315,16 @@
         </thead>
         <tbody>${filas}</tbody>
       </table>
-      <h3>Total de materiales: ${moneda(totalMateriales(materiales))}</h3>
+
+      <h3>Total de materiales:
+        ${moneda(totalMateriales(materiales))}
+      </h3>
     `;
   }
+
+  /* =====================================================
+     INFORME: TABLEROS
+     ===================================================== */
 
   function tablaTableros(tableros) {
     if (!tableros.length) {
@@ -203,6 +355,10 @@
     `;
   }
 
+  /* =====================================================
+     INFORME: CIRCUITOS
+     ===================================================== */
+
   function tablaCircuitos(circuitos) {
     if (!circuitos.length) {
       return "<p>No hay circuitos registrados.</p>";
@@ -232,26 +388,44 @@
     `;
   }
 
+  /* =====================================================
+     CONSTRUCCION DEL INFORME
+     ===================================================== */
+
   function construirInforme() {
     const proyecto = obtenerProyecto();
     const materiales = obtenerMateriales();
     const tableros = obtenerTableros();
     const circuitos = obtenerCircuitos();
 
-    const fecha = new Date().toLocaleDateString("es-CL");
+    const fecha = fechaActual();
 
-    const nombre = proyecto
+    const nombre = proyecto && proyecto.nombre
       ? proyecto.nombre
       : "Proyecto sin seleccionar";
 
     const informacionProyecto = proyecto ? `
-      <p><strong>Cliente:</strong> ${escapar(proyecto.cliente || "No indicado")}</p>
-      <p><strong>Ubicación:</strong> ${escapar(proyecto.ubicacion || "No indicada")}</p>
-      <p><strong>Tipo:</strong> ${escapar(proyecto.tipo || "No indicado")}</p>
-      <p><strong>Estado:</strong> ${escapar(proyecto.estado || "No indicado")}</p>
-      <p><strong>Descripción:</strong> ${escapar(proyecto.descripcion || "Sin descripción")}</p>
+      <p><strong>Cliente:</strong>
+        ${escapar(proyecto.cliente || "No indicado")}
+      </p>
+
+      <p><strong>Ubicación:</strong>
+        ${escapar(proyecto.ubicacion || "No indicada")}
+      </p>
+
+      <p><strong>Tipo:</strong>
+        ${escapar(proyecto.tipo || "No indicado")}
+      </p>
+
+      <p><strong>Estado:</strong>
+        ${escapar(proyecto.estado || "No indicado")}
+      </p>
+
+      <p><strong>Descripción:</strong>
+        ${escapar(proyecto.descripcion || "Sin descripción")}
+      </p>
     ` : `
-      <p>No existe un proyecto seleccionado para este informe.</p>
+      <p>No existe un proyecto registrado para este informe.</p>
     `;
 
     return `
@@ -260,6 +434,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+
 <title>Informe - ${escapar(nombre)}</title>
 
 <style>
@@ -281,20 +456,20 @@
 
   section {
     margin: 25px 0;
-    page-break-inside: avoid;
   }
 
   table {
     width: 100%;
     border-collapse: collapse;
     margin: 12px 0;
-    font-size: 12px;
+    font-size: 11px;
   }
 
   th, td {
     border: 1px solid #aaa;
     padding: 7px;
     text-align: left;
+    overflow-wrap: anywhere;
   }
 
   th {
@@ -317,10 +492,29 @@
     cursor: pointer;
   }
 
+  footer {
+    margin-top: 35px;
+    border-top: 1px solid #aaa;
+    padding-top: 10px;
+    font-size: 12px;
+  }
+
   @media print {
-    body { margin: 12mm; }
-    .acciones { display: none; }
-    section { page-break-inside: avoid; }
+    body {
+      margin: 12mm;
+    }
+
+    .acciones {
+      display: none;
+    }
+
+    thead {
+      display: table-header-group;
+    }
+
+    tr {
+      page-break-inside: avoid;
+    }
   }
 </style>
 </head>
@@ -328,8 +522,13 @@
 <body>
 
 <div class="acciones">
-  <button onclick="window.print()">Imprimir o guardar como PDF</button>
-  <button onclick="window.close()">Cerrar informe</button>
+  <button onclick="window.print()">
+    Imprimir o guardar como PDF
+  </button>
+
+  <button onclick="window.close()">
+    Cerrar informe
+  </button>
 </div>
 
 <h1>Camilo ElectricPro RIC</h1>
@@ -363,21 +562,26 @@
   <h2>5. Alcance y verificaciones técnicas</h2>
 
   <div class="nota">
-    Este informe recopila los datos disponibles en la aplicación.
-    No constituye por sí solo una certificación SEC, memoria de
-    cálculo validada ni declaración de cumplimiento normativo.
+    Este informe recopila los datos disponibles en Camilo
+    ElectricPro RIC.
 
-    Las secciones que no contengan información registrada deberán
-    completarse y verificarse por el profesional responsable.
-    Las protecciones, conductores, canalizaciones, puesta a tierra,
-    caída de tensión y demás condiciones de diseño deben comprobarse
-    conforme a la normativa aplicable y a las condiciones reales
-    de la instalación.
+    No constituye por sí solo una certificación SEC,
+    memoria de cálculo validada ni declaración de
+    cumplimiento normativo.
+
+    Los datos faltantes deberán completarse y verificarse
+    por el profesional responsable.
+
+    Las protecciones, conductores, canalizaciones,
+    puesta a tierra, caída de tensión y demás condiciones
+    de diseño deben comprobarse conforme a la normativa
+    aplicable y a las condiciones reales de la instalación.
   </div>
 </section>
 
 <footer>
   <p>Camilo ElectricPro RIC — Versión ${VERSION}</p>
+  <p>Documento generado: ${escapar(fecha)}</p>
 </footer>
 
 </body>
@@ -385,11 +589,18 @@
     `;
   }
 
+  /* =====================================================
+     EXPORTAR INFORME PDF
+     ===================================================== */
+
   function exportarPDF() {
     const ventana = window.open("", "_blank");
 
     if (!ventana) {
-      alert("El navegador bloqueó la ventana. Permite las ventanas emergentes e inténtalo nuevamente.");
+      alert(
+        "El navegador bloqueó la ventana. " +
+        "Permite las ventanas emergentes e inténtalo nuevamente."
+      );
       return false;
     }
 
@@ -398,6 +609,25 @@
     ventana.document.close();
 
     return true;
+  }
+
+  /* =====================================================
+     DESCARGAR ARCHIVOS
+     ===================================================== */
+
+  function descargarArchivo(contenido, nombre, tipo) {
+    const blob = new Blob([contenido], { type });
+    const url = URL.createObjectURL(blob);
+    const enlace = document.createElement("a");
+
+    enlace.href = url;
+    enlace.download = nombre;
+
+    document.body.appendChild(enlace);
+    enlace.click();
+    enlace.remove();
+
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   function exportarRespaldoJSON() {
@@ -412,18 +642,18 @@
     return true;
   }
 
-  function descargarArchivo(contenido, nombre, tipo) {
-    const blob = new Blob([contenido], { type });
-    const url = URL.createObjectURL(blob);
-    const enlace = document.createElement("a");
+  /* =====================================================
+     EXPORTAR MATERIALES CSV
+     ===================================================== */
 
-    enlace.href = url;
-    enlace.download = nombre;
-    document.body.appendChild(enlace);
-    enlace.click();
-    enlace.remove();
+  function protegerCSV(valor) {
+    let texto = String(valor ?? "");
 
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    if (/^[=+\-@\t\r]/.test(texto)) {
+      texto = "'" + texto;
+    }
+
+    return '"' + texto.replace(/"/g, '""') + '"';
   }
 
   function exportarMaterialesCSV() {
@@ -437,6 +667,7 @@
     const encabezado = [
       "Material",
       "Detalle",
+      "Lista",
       "Cantidad",
       "Unidad",
       "Precio unitario",
@@ -450,6 +681,7 @@
       return [
         material.nombre,
         material.detalle || "",
+        material.nombreLista || "",
         cantidad,
         material.unidad || "",
         precio,
@@ -458,10 +690,10 @@
     });
 
     const csv = [encabezado, ...filas]
-      .map(fila => fila.map(valor =>
-        '"' + String(valor ?? "").replace(/"/g, '""') + '"'
-      ).join(";"))
-      .join("\n");
+      .map(fila =>
+        fila.map(protegerCSV).join(";")
+      )
+      .join("\r\n");
 
     descargarArchivo(
       "\uFEFF" + csv,
@@ -472,42 +704,124 @@
     return true;
   }
 
+  /* =====================================================
+     VALIDAR Y RESTAURAR RESPALDO
+     ===================================================== */
+
+  function validarRespaldo(datos) {
+    if (!datos || typeof datos !== "object" ||
+        Array.isArray(datos)) {
+      throw new Error("La estructura del respaldo no es válida.");
+    }
+
+    if (!datos.versionExportador) {
+      throw new Error(
+        "El archivo no corresponde a un respaldo de ElectricPro."
+      );
+    }
+
+    const contieneClave = CLAVES.some(clave =>
+      Object.prototype.hasOwnProperty.call(datos, clave)
+    );
+
+    if (!contieneClave) {
+      throw new Error("El respaldo no contiene datos reconocibles.");
+    }
+
+    CLAVES.forEach(clave => {
+      if (!Object.prototype.hasOwnProperty.call(datos, clave)) {
+        return;
+      }
+
+      const valor = datos[clave];
+
+      if (valor !== null &&
+          typeof valor !== "object") {
+        throw new Error(
+          "La sección " + clave + " tiene un formato incorrecto."
+        );
+      }
+    });
+
+    return true;
+  }
+
   function restaurarRespaldo(archivo) {
     if (!archivo) return false;
 
     const lector = new FileReader();
 
     lector.onload = function () {
+      let datos;
+
       try {
-        const datos = JSON.parse(lector.result);
+        datos = JSON.parse(lector.result);
+        validarRespaldo(datos);
+      } catch (error) {
+        alert("Respaldo no válido: " + error.message);
+        return;
+      }
 
-        if (!datos || typeof datos !== "object" ||
-            !datos.versionExportador) {
-          throw new Error("El archivo no es un respaldo válido de ElectricPro.");
-        }
+      const confirmar = confirm(
+        "ATENCIÓN: esta operación reemplazará los datos " +
+        "locales de las secciones incluidas en el respaldo. " +
+        "Se recomienda descargar un respaldo actual antes " +
+        "de continuar. ¿Deseas restaurar?"
+      );
 
-        const confirmar = confirm(
-          "Esta operación reemplazará los datos locales de las secciones incluidas en el respaldo. ¿Deseas continuar?"
-        );
+      if (!confirmar) return;
 
-        if (!confirmar) return;
+      const estadoAnterior = {};
+
+      try {
+        CLAVES.forEach(clave => {
+          estadoAnterior[clave] = localStorage.getItem(clave);
+        });
 
         CLAVES.forEach(clave => {
-          if (Object.prototype.hasOwnProperty.call(datos, clave)) {
-            if (datos[clave] === null) {
-              localStorage.removeItem(clave);
-            } else {
-              localStorage.setItem(
-                clave,
-                JSON.stringify(datos[clave])
-              );
-            }
+          if (!Object.prototype.hasOwnProperty.call(datos, clave)) {
+            return;
+          }
+
+          if (datos[clave] === null) {
+            localStorage.removeItem(clave);
+          } else {
+            localStorage.setItem(
+              clave,
+              JSON.stringify(datos[clave])
+            );
           }
         });
 
-        alert("Respaldo restaurado. Recarga la aplicación para actualizar los módulos.");
+        alert(
+          "Respaldo restaurado correctamente. " +
+          "Recarga la aplicación para actualizar los módulos."
+        );
+
       } catch (error) {
-        alert("No se pudo restaurar el respaldo: " + error.message);
+
+        try {
+          CLAVES.forEach(clave => {
+            const anterior = estadoAnterior[clave];
+
+            if (anterior === null || anterior === undefined) {
+              localStorage.removeItem(clave);
+            } else {
+              localStorage.setItem(clave, anterior);
+            }
+          });
+        } catch (errorRestauracion) {
+          console.error(
+            "Error al recuperar los datos anteriores:",
+            errorRestauracion
+          );
+        }
+
+        alert(
+          "No se pudo completar la restauración. " +
+          "Se intentó recuperar el almacenamiento anterior. " +
+          error.message
+        );
       }
     };
 
@@ -516,12 +830,23 @@
     };
 
     lector.readAsText(archivo);
+
     return true;
   }
 
+  /* =====================================================
+     API PUBLICA
+     ===================================================== */
+
   window.ExportarElectricPro = {
     version: VERSION,
+
     obtenerDatos,
+    obtenerProyecto,
+    obtenerMateriales,
+    obtenerTableros,
+    obtenerCircuitos,
+
     construirInforme,
     exportarPDF,
     exportarRespaldoJSON,
@@ -529,8 +854,11 @@
     restaurarRespaldo
   };
 
-  // Compatibilidad con nombres anteriores.
-  window.ExportarElectroPro = window.ExportarElectricPro;
+  /* Compatibilidad con nombres anteriores */
+
+  window.ExportarElectroPro =
+    window.ExportarElectricPro;
+
   window.exportarInformePDF = exportarPDF;
   window.exportarRespaldoJSON = exportarRespaldoJSON;
 
