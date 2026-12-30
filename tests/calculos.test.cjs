@@ -70,7 +70,7 @@ test("calcula ley de Ohm y potencia resistiva", () => {
 });
 
 test("calcula caída y porcentaje de tensión", () => {
-  assert.equal(calculos.caidaTensionMonofasica(10, 20, 0.0175), 7);
+  assert.ok(Math.abs(calculos.caidaTensionMonofasica(10, 20, 0.0175) - 7) < 1e-9);
   assert.ok(
     Math.abs(
       calculos.caidaTensionTrifasica(10, 20, 0.0175) -
