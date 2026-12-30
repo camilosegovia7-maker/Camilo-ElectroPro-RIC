@@ -33,6 +33,7 @@
 
   let fotoTemporal = "";
   let nombreFotoTemporal = "";
+  let iniciado = false;
 
   /* =========================================================
      FUNCIONES GENERALES
@@ -1103,6 +1104,8 @@
      ========================================================= */
 
   function iniciarModuloMotores() {
+    if (iniciado) return true;
+
     const contenedor = document.getElementById(
       "contenidoMotores"
     );
@@ -1376,6 +1379,9 @@
 
     mostrarBibliotecaMotores();
     actualizarSelectorAsistencia();
+
+    iniciado = true;
+    return true;
   }
 
   /* =========================================================
