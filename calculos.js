@@ -4,43 +4,85 @@
 /* =========================================================
    CAMILO ELECTRICPRO RIC
    MODULO DE CALCULOS ELECTRICOS
-   VERSION 5.0.0
+   VERSION 5.1.0
    ========================================================= */
 
 (function () {
 
-  const VERSION = "5.0.0";
+  const VERSION = "5.1.0";
+
+  /* =========================================================
+     VALIDACIONES GENERALES
+     ========================================================= */
+
+  function esNumeroValido(valor) {
+    return typeof valor === "number" &&
+      Number.isFinite(valor);
+  }
+
+  function validarFactor(valor) {
+    return esNumeroValido(valor) &&
+      valor > 0 && valor <= 1;
+  }
+
+  /* =========================================================
+     BIBLIOTECA DE CALCULOS ELECTRICOS
+     ========================================================= */
 
   const CalculosElectricos = {
 
     version: VERSION,
 
-    /* POTENCIA */
+    /* POTENCIA ACTIVA */
 
     potenciaMonofasica(V, I, FP = 1) {
+
+      if (
+        !esNumeroValido(V) ||
+        !esNumeroValido(I) ||
+        !validarFactor(FP) ||
+        V < 0 || I < 0
+      ) return null;
+
       return V * I * FP;
     },
 
     potenciaTrifasica(V, I, FP = 1) {
+
+      if (
+        !esNumeroValido(V) ||
+        !esNumeroValido(I) ||
+        !validarFactor(FP) ||
+        V < 0 || I < 0
+      ) return null;
+
       return Math.sqrt(3) * V * I * FP;
     },
 
     /* CORRIENTE */
 
     corrienteMonofasica(P, V, FP = 1, rendimiento = 1) {
-      if (P < 0 || V <= 0 || FP <= 0 ||
-          FP > 1 || rendimiento <= 0 || rendimiento > 1) {
-        return null;
-      }
+
+      if (
+        !esNumeroValido(P) ||
+        !esNumeroValido(V) ||
+        P < 0 || V <= 0 ||
+        !validarFactor(FP) ||
+        !validarFactor(rendimiento)
+      ) return null;
 
       return P / (V * FP * rendimiento);
     },
 
     corrienteTrifasica(P, V, FP = 1, rendimiento = 1) {
-      if (P < 0 || V <= 0 || FP <= 0 ||
-          FP > 1 || rendimiento <= 0 || rendimiento > 1) {
-        return null;
-      }
+
+      if (
+        !esNumeroValido(P) ||
+        !esNumeroValido(V) ||
+        P < 0 || V <= 0 ||
+        !validarFactor(FP) ||
+        !validarFactor(rendimiento)
+      ) return null;
 
       return P / (
         Math.sqrt(3) * V * FP * rendimiento
@@ -50,85 +92,173 @@
     /* LEY DE OHM */
 
     resistencia(V, I) {
-      if (I === 0) return null;
+
+      if (
+        !esNumeroValido(V) ||
+        !esNumeroValido(I) ||
+        I === 0
+      ) return null;
+
       return V / I;
     },
 
     leyDeOhm(V, R) {
-      if (R === 0) return null;
+
+      if (
+        !esNumeroValido(V) ||
+        !esNumeroValido(R) ||
+        R === 0
+      ) return null;
+
       return V / R;
     },
 
     potenciaResistiva(V, R) {
-      if (R <= 0) return null;
+
+      if (
+        !esNumeroValido(V) ||
+        !esNumeroValido(R) ||
+        R <= 0
+      ) return null;
+
       return (V * V) / R;
     },
 
     /* CAIDA DE TENSION */
 
     caidaTensionMonofasica(I, L, R) {
-      if (I < 0 || L < 0 || R < 0) return null;
+
+      if (
+        !esNumeroValido(I) ||
+        !esNumeroValido(L) ||
+        !esNumeroValido(R) ||
+        I < 0 || L < 0 || R < 0
+      ) return null;
+
       return 2 * L * I * R;
     },
 
     caidaTensionTrifasica(I, L, R) {
-      if (I < 0 || L < 0 || R < 0) return null;
+
+      if (
+        !esNumeroValido(I) ||
+        !esNumeroValido(L) ||
+        !esNumeroValido(R) ||
+        I < 0 || L < 0 || R < 0
+      ) return null;
+
       return Math.sqrt(3) * L * I * R;
     },
 
     porcentajeCaidaTension(caida, tension) {
-      if (tension <= 0) return null;
+
+      if (
+        !esNumeroValido(caida) ||
+        !esNumeroValido(tension) ||
+        tension <= 0
+      ) return null;
+
       return (caida / tension) * 100;
     },
 
     /* CONVERSIONES */
 
     convertirWattsAKilowatts(W) {
-      return W / 1000;
+      return esNumeroValido(W) ? W / 1000 : null;
     },
 
     convertirKilowattsAWatts(kW) {
-      return kW * 1000;
+      return esNumeroValido(kW) ? kW * 1000 : null;
     },
 
     convertirAmperesAMiliamperes(A) {
-      return A * 1000;
+      return esNumeroValido(A) ? A * 1000 : null;
     },
 
     convertirMiliamperesAAmperes(mA) {
-      return mA / 1000;
+      return esNumeroValido(mA) ? mA / 1000 : null;
     },
 
     convertirVoltsAKilovolts(V) {
-      return V / 1000;
+      return esNumeroValido(V) ? V / 1000 : null;
     },
 
     convertirKilovoltsAVolts(kV) {
-      return kV * 1000;
+      return esNumeroValido(kV) ? kV * 1000 : null;
+    },
+
+    /* POTENCIA APARENTE Y REACTIVA */
+
+    potenciaAparente(P, FP) {
+
+      if (
+        !esNumeroValido(P) ||
+        P < 0 ||
+        !validarFactor(FP)
+      ) return null;
+
+      return P / FP;
+    },
+
+    potenciaReactiva(P, FP) {
+
+      if (
+        !esNumeroValido(P) ||
+        P < 0 ||
+        !validarFactor(FP)
+      ) return null;
+
+      return P * Math.tan(Math.acos(FP));
     }
 
   };
 
   /* =========================================================
-     VALIDACION DE DATOS
+     VALIDACION DE CAMPOS HTML
      ========================================================= */
 
   function obtenerNumero(id) {
-    const elemento = document.getElementById(id);
 
-    if (!elemento) return null;
+    const campo = document.getElementById(id);
 
-    const valor = Number(elemento.value);
+    if (!campo) return null;
+
+    const valorTexto = String(campo.value ?? "").trim();
+
+    if (valorTexto === "") return null;
+
+    const valor = Number(valorTexto);
 
     return Number.isFinite(valor) ? valor : null;
   }
 
+  /* =========================================================
+     MOSTRAR RESULTADOS
+     ========================================================= */
+
   function mostrarResultado(mensaje) {
+
     const salida = document.getElementById("resultadoCalculo");
 
-    if (salida) {
-      salida.textContent = mensaje;
+    if (!salida) {
+      console.warn("No existe el contenedor resultadoCalculo.");
+      return;
     }
+
+    salida.textContent = mensaje;
+    salida.style.whiteSpace = "pre-line";
+  }
+
+  /* =========================================================
+     FORMATO NUMERICO CHILENO
+     ========================================================= */
+
+  function formatoNumero(numero) {
+
+    return numero.toLocaleString("es-CL", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
   }
 
   /* =========================================================
@@ -136,23 +266,31 @@
      ========================================================= */
 
   function cambiarTension() {
+
     const sistema = document.getElementById("sistemaCalculo");
     const tension = document.getElementById("tension");
 
     if (!sistema || !tension) return;
 
-    tension.value = sistema.value === "tri" ? 380 : 220;
+    if (sistema.value === "tri") {
+      tension.value = "380";
+    } else if (sistema.value === "mono") {
+      tension.value = "220";
+    }
   }
 
   /* =========================================================
-     CALCULO PRINCIPAL
+     CALCULO ELECTRICO PRINCIPAL
      ========================================================= */
 
   function calcular() {
 
     const sistema = document.getElementById("sistemaCalculo");
 
-    if (!sistema) return;
+    if (!sistema) {
+      mostrarResultado("Error: no se encontró el sistema eléctrico.");
+      return null;
+    }
 
     const P = obtenerNumero("potencia");
     const V = obtenerNumero("tension");
@@ -160,37 +298,53 @@
     const rendimiento = obtenerNumero("rendimiento");
 
     if (
-      P === null || V === null ||
-      FP === null || rendimiento === null
+      P === null ||
+      V === null ||
+      FP === null ||
+      rendimiento === null
     ) {
-      mostrarResultado("Error: completa todos los campos.");
-      return;
+
+      mostrarResultado(
+        "Error: completa todos los campos con valores numéricos."
+      );
+
+      return null;
     }
 
     if (
-      P <= 0 || V <= 0 ||
-      FP <= 0 || FP > 1 ||
-      rendimiento <= 0 || rendimiento > 1
+      P <= 0 ||
+      V <= 0 ||
+      !validarFactor(FP) ||
+      !validarFactor(rendimiento)
     ) {
+
       mostrarResultado(
-        "Error: revisa los valores ingresados. " +
-        "La potencia y tensión deben ser positivas. " +
+        "Error: revisa los valores ingresados.\n\n" +
+        "La potencia y tensión deben ser mayores que cero.\n" +
         "El factor de potencia y rendimiento deben estar entre 0 y 1."
       );
-      return;
+
+      return null;
+    }
+
+    if (
+      sistema.value !== "mono" &&
+      sistema.value !== "tri"
+    ) {
+
+      mostrarResultado(
+        "Error: selecciona un sistema monofásico o trifásico."
+      );
+
+      return null;
     }
 
     let corriente;
-    let potenciaAparente;
 
     if (sistema.value === "tri") {
 
       corriente = CalculosElectricos.corrienteTrifasica(
         P, V, FP, rendimiento
-      );
-
-      potenciaAparente = (
-        Math.sqrt(3) * V * corriente
       );
 
     } else {
@@ -199,58 +353,95 @@
         P, V, FP, rendimiento
       );
 
-      potenciaAparente = V * corriente;
     }
 
-    if (corriente === null || !Number.isFinite(corriente)) {
-      mostrarResultado("No fue posible realizar el cálculo.");
-      return;
+    if (
+      corriente === null ||
+      !Number.isFinite(corriente)
+    ) {
+
+      mostrarResultado(
+        "No fue posible realizar el cálculo eléctrico."
+      );
+
+      return null;
     }
+
+    /* POTENCIAS */
 
     const potenciaActiva = P;
+
+    const potenciaAparente = sistema.value === "tri"
+      ? Math.sqrt(3) * V * corriente
+      : V * corriente;
+
     const potenciaReactiva = Math.sqrt(
-      Math.max(0, potenciaAparente ** 2 - potenciaActiva ** 2)
+      Math.max(
+        0,
+        potenciaAparente ** 2 - potenciaActiva ** 2
+      )
     );
 
-    const formato = numero =>
-      numero.toLocaleString("es-CL", {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2
-      });
+    /* RESULTADO */
 
     const resultado = [
+      "CAMILO ELECTRICPRO RIC",
       "RESULTADO DEL CALCULO ELECTRICO",
+      "================================",
       "",
       "Sistema: " +
-        (sistema.value === "tri" ? "Trifásico" : "Monofásico"),
-      "Potencia ingresada: " + formato(P) + " W",
-      "Tensión: " + formato(V) + " V",
-      "Factor de potencia: " + formato(FP),
-      "Rendimiento: " + formato(rendimiento),
+        (sistema.value === "tri"
+          ? "Trifásico"
+          : "Monofásico"),
+
+      "Potencia ingresada: " + formatoNumero(P) + " W",
+      "Tensión: " + formatoNumero(V) + " V",
+      "Factor de potencia: " + formatoNumero(FP),
+      "Rendimiento: " + formatoNumero(rendimiento),
       "",
-      "CORRIENTE CALCULADA: " + formato(corriente) + " A",
-      "Potencia aparente: " + formato(potenciaAparente) + " VA",
-      "Potencia reactiva estimada: " + formato(potenciaReactiva) + " var",
+      "RESULTADOS",
+      "--------------------------------",
+      "Corriente calculada: " +
+        formatoNumero(corriente) + " A",
+
+      "Potencia activa: " +
+        formatoNumero(potenciaActiva) + " W",
+
+      "Potencia aparente: " +
+        formatoNumero(potenciaAparente) + " VA",
+
+      "Potencia reactiva estimada: " +
+        formatoNumero(potenciaReactiva) + " var",
+
       "",
-      "Cálculo preliminar. Verificar condiciones reales, " +
-      "conductores, protecciones y normativa RIC vigente."
+      "NOTA TECNICA",
+      "--------------------------------",
+      "Cálculo preliminar. Verificar las condiciones reales",
+      "de funcionamiento, conductores, protecciones,",
+      "caída de tensión, cortocircuito y normativa RIC vigente."
     ].join("\n");
 
-    const salida = document.getElementById("resultadoCalculo");
+    mostrarResultado(resultado);
 
-    if (salida) {
-      salida.textContent = resultado;
-      salida.style.whiteSpace = "pre-line";
-    }
-
-    console.info("Cálculo eléctrico realizado:", {
+    const datosResultado = {
       sistema: sistema.value,
       potencia: P,
       tension: V,
       factorPotencia: FP,
       rendimiento,
-      corriente
-    });
+      corriente,
+      potenciaActiva,
+      potenciaAparente,
+      potenciaReactiva,
+      fecha: new Date().toISOString()
+    };
+
+    console.info(
+      "Camilo ElectricPro RIC - Cálculo realizado:",
+      datosResultado
+    );
+
+    return datosResultado;
   }
 
   /* =========================================================
@@ -258,7 +449,44 @@
      ========================================================= */
 
   window.CalculosElectricos = CalculosElectricos;
+
   window.calcular = calcular;
+
   window.cambiarTension = cambiarTension;
+
+  /* =========================================================
+     INICIALIZACION SEGURA
+     ========================================================= */
+
+  function iniciarCalculos() {
+
+    const sistema = document.getElementById("sistemaCalculo");
+
+    if (
+      sistema &&
+      !sistema.dataset.electricproCalculosListener
+    ) {
+
+      sistema.dataset.electricproCalculosListener = "true";
+
+      sistema.addEventListener(
+        "change",
+        cambiarTension
+      );
+    }
+  }
+
+  if (document.readyState === "loading") {
+
+    document.addEventListener(
+      "DOMContentLoaded",
+      iniciarCalculos,
+      { once: true }
+    );
+
+  } else {
+
+    iniciarCalculos();
+  }
 
 })();
