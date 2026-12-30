@@ -8,7 +8,7 @@ const vm = require("node:vm");
 const { URL } = require("node:url");
 
 function cargarModulo(archivo, clave, extras = {}) {
-  const datos = new Map();
+  const datos = new Map(Object.entries(extras.storageData || {}));
   let bloquearEscritura = false;
   const localStorage = {
     getItem(nombre) { return datos.has(nombre) ? datos.get(nombre) : null; },
@@ -196,4 +196,27 @@ test("proyectos: no deja un proyecto parcial si falla la escritura de una import
   assert.equal(entorno.api.listar().length, 0);
   const guardados = JSON.parse(entorno.datos.get("electricpro_proyectos"));
   assert.equal(guardados.proyectos.length, 0);
+});
+
+
+test("materiales: conserva datos originales si el almacenamiento contiene JSON dañado", () => {
+  const original = "{datos-materiales-incompletos";
+  const entorno = cargarModulo("materiales.js", "electricpro_materiales", {
+    storageData: { electricpro_materiales: original }
+  });
+
+  assert.equal(entorno.datos.get("electricpro_materiales"), original);
+  assert.equal(entorno.api.crearLista("No debe sobrescribir"), false);
+  assert.equal(entorno.datos.get("electricpro_materiales"), original);
+});
+
+test("proyectos: conserva datos originales si el almacenamiento contiene JSON dañado", () => {
+  const original = "{datos-proyectos-incompletos";
+  const entorno = cargarModulo("proyectos.js", "electricpro_proyectos", {
+    storageData: { electricpro_proyectos: original }
+  });
+
+  assert.equal(entorno.datos.get("electricpro_proyectos"), original);
+  assert.equal(entorno.api.crear({ nombre: "No debe sobrescribir" }), null);
+  assert.equal(entorno.datos.get("electricpro_proyectos"), original);
 });
