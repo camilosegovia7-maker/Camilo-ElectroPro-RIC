@@ -653,7 +653,14 @@
   }
 
   function exportarRespaldoJSON() {
-    const datos = obtenerDatos();
+    let datos;
+
+    try {
+      datos = obtenerDatos();
+    } catch (error) {
+      alert(error.message);
+      return false;
+    }
 
     descargarArchivo(
       JSON.stringify(datos, null, 2),
