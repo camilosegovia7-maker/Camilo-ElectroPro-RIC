@@ -4,20 +4,32 @@
 /* =========================================================
    CAMILO ELECTRICPRO RIC
    MODULO GENERAL Y CONSULTA NORMATIVA
-   VERSION 5.0.0
+   VERSION 5.1.0
    ========================================================= */
 
 (function () {
-  const VERSION = "5.0.0";
+
+  const VERSION = "5.1.0";
+  const STORAGE_KEY = "electricpro_instalacion_actual";
+
+  /* =========================================================
+     BIBLIOTECA DE PLIEGOS RIC
+     ========================================================= */
 
   const RIC = Array.from({ length: 19 }, (_, i) => {
-    const numero = String(i + 1).padStart(2, "0");
+    const numero = i + 1;
+    const codigo = "RIC " + String(numero).padStart(2, "0");
+
     return {
-      codigo: "RIC " + numero,
-      numero: i + 1,
-      nombre: "Pliego Técnico Normativo RIC " + numero
+      codigo,
+      numero,
+      nombre: "Pliego Técnico Normativo " + codigo
     };
   });
+
+  /* =========================================================
+     FUNCIONES GENERALES
+     ========================================================= */
 
   function elemento(id) {
     return document.getElementById(id);
@@ -33,27 +45,42 @@
     })[caracter]);
   }
 
+  function notificar(mensaje) {
+    if (typeof window.alert === "function") {
+      window.alert(mensaje);
+    }
+  }
+
+  /* =========================================================
+     GUARDAR INSTALACION
+     ========================================================= */
+
   function mostrarInstalacion() {
+
     const tipo = elemento("tipoInstalacion");
     const alimentacion = elemento("alimentacion");
     const tension = elemento("tensionInst");
     const descripcion = elemento("descripcionInstalacion");
 
     if (!tipo || !alimentacion || !tension || !descripcion) {
-      alert("No se encontraron todos los campos de instalación.");
-      return;
+      notificar(
+        "No se encontraron todos los campos de instalación."
+      );
+      return null;
     }
 
     const datos = {
-      tipo: tipo.value,
-      alimentacion: alimentacion.value,
-      tension: tension.value,
+      tipo: tipo.value.trim(),
+      alimentacion: alimentacion.value.trim(),
+      tension: tension.value.trim(),
       descripcion: descripcion.value.trim()
     };
 
     if (!datos.tipo || !datos.alimentacion || !datos.tension) {
-      alert("Completa el tipo de instalación, alimentación y tensión.");
-      return;
+      notificar(
+        "Completa el tipo de instalación, alimentación y tensión."
+      );
+      return null;
     }
 
     const resultado = {
@@ -62,164 +89,297 @@
     };
 
     try {
+
       localStorage.setItem(
-        "electricpro_instalacion_actual",
+        STORAGE_KEY,
         JSON.stringify(resultado)
       );
-    } catch (error) {
-      console.error("No se pudo guardar la instalación:", error);
-      alert("No fue posible guardar los datos en este dispositivo.");
-      return;
-    }
 
-    alert("Datos de instalación guardados correctamente.");
-    return resultado;
+      notificar(
+        "Datos de instalación guardados correctamente."
+      );
+
+      return resultado;
+
+    } catch (error) {
+
+      console.error(
+        "Error al guardar instalación:",
+        error
+      );
+
+      notificar(
+        "No fue posible guardar los datos en este dispositivo."
+      );
+
+      return null;
+    }
   }
 
+  /* =========================================================
+     CARGAR INSTALACION
+     ========================================================= */
+
   function cargarInstalacion() {
+
     try {
-      const guardado = localStorage.getItem(
-        "electricpro_instalacion_actual"
-      );
+
+      const guardado = localStorage.getItem(STORAGE_KEY);
 
       if (!guardado) return null;
 
       const datos = JSON.parse(guardado);
 
-      if (elemento("tipoInstalacion")) {
-        elemento("tipoInstalacion").value = datos.tipo || "";
+      if (!datos || typeof datos !== "object") {
+        return null;
       }
-      if (elemento("alimentacion")) {
-        elemento("alimentacion").value = datos.alimentacion || "";
+
+      const tipo = elemento("tipoInstalacion");
+      const alimentacion = elemento("alimentacion");
+      const tension = elemento("tensionInst");
+      const descripcion = elemento("descripcionInstalacion");
+
+      if (tipo) tipo.value = datos.tipo || "";
+
+      if (alimentacion) {
+        alimentacion.value = datos.alimentacion || "";
       }
-      if (elemento("tensionInst")) {
-        elemento("tensionInst").value = datos.tension || "";
+
+      if (tension) {
+        tension.value = datos.tension || "";
       }
-      if (elemento("descripcionInstalacion")) {
-        elemento("descripcionInstalacion").value =
-          datos.descripcion || "";
+
+      if (descripcion) {
+        descripcion.value = datos.descripcion || "";
       }
 
       return datos;
+
     } catch (error) {
-      console.error("Error al cargar instalación:", error);
+
+      console.error(
+        "Error al cargar instalación:",
+        error
+      );
+
       return null;
     }
   }
 
+  /* =========================================================
+     BIBLIOTECA NORMATIVA RIC
+     ========================================================= */
+
   function renderizarRIC() {
+
     const contenedor = elemento("contenidoRIC");
+
     if (!contenedor) return;
 
     contenedor.innerHTML = `
       <section class="modulo-ric">
+
         <h3>Biblioteca normativa RIC Chile</h3>
+
         <p>
-          Consulta los pliegos técnicos normativos RIC 01 al RIC 19.
-          Verifica siempre la versión vigente y sus modificaciones
-          en las publicaciones oficiales de la SEC.
+          Consulta los 19 pliegos técnicos normativos
+          del Reglamento de Seguridad de las Instalaciones
+          de Consumo de Energía Eléctrica.
         </p>
 
-        <label for="selectorRIC">Seleccionar pliego:</label>
+        <label for="selectorRIC">
+          Seleccionar pliego normativo:
+        </label>
+
         <select id="selectorRIC">
+
           ${RIC.map(item => `
             <option value="${item.numero}">
-              ${item.codigo}
+              ${textoSeguro(item.codigo)}
+              - ${textoSeguro(item.nombre)}
             </option>
           `).join("")}
+
         </select>
 
-        <button type="button" id="buscarRIC">
-          Buscar documento y referencias
+        <button
+          type="button"
+          id="buscarRIC"
+        >
+          Buscar documentación RIC
         </button>
 
-        <p id="estadoRIC" aria-live="polite">
-          Selecciona un pliego para consultar su documentación.
+        <p
+          id="estadoRIC"
+          aria-live="polite"
+          role="status"
+        >
+          Selecciona un pliego para consultar
+          su documentación.
         </p>
 
-        <a
-          href="https://www.sec.cl/"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Consultar sitio oficial de la SEC
-        </a>
+        <div class="enlaces-ric">
+
+          <a
+            href="https://www.sec.cl/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Consultar sitio oficial de la SEC
+          </a>
+
+        </div>
 
         <p class="nota-ric">
-          Esta biblioteca es un acceso de consulta. La aplicación
-          no certifica por sí sola la vigencia de los documentos.
-          Confirma siempre el texto oficial antes de diseñar,
-          ejecutar o certificar una instalación.
+          IMPORTANTE: Esta biblioteca facilita el acceso
+          a documentación normativa. No certifica
+          automáticamente la vigencia de los documentos.
+          Verifica siempre las publicaciones oficiales,
+          modificaciones y disposiciones vigentes de la SEC.
         </p>
+
       </section>
     `;
 
     const boton = elemento("buscarRIC");
+
     if (boton) {
       boton.addEventListener("click", buscarRIC);
     }
   }
 
+  /* =========================================================
+     BUSQUEDA DE DOCUMENTACION RIC
+     ========================================================= */
+
   function buscarRIC() {
+
     const selector = elemento("selectorRIC");
+
     if (!selector) return;
 
-    const numero = String(selector.value).padStart(2, "0");
+    const numero = Number(selector.value);
+
+    if (!Number.isInteger(numero) || numero < 1 || numero > 19) {
+      notificar("Selecciona un pliego RIC válido.");
+      return;
+    }
+
+    const codigo = String(numero).padStart(2, "0");
+
     const consulta = encodeURIComponent(
-      `"Pliego Técnico Normativo RIC ${numero}" SEC Chile PDF`
+      `"Pliego Técnico Normativo RIC ${codigo}" SEC Chile PDF`
     );
 
     const estado = elemento("estadoRIC");
+
     if (estado) {
       estado.textContent =
-        "Abriendo búsqueda documental del RIC " + numero +
-        ". Comprueba que el resultado corresponda a una publicación oficial.";
+        "Buscando documentación del RIC " + codigo +
+        ". Verifica que los resultados correspondan a fuentes oficiales.";
     }
 
-    window.open(
-      "https://www.google.com/search?q=" + consulta,
+    const url =
+      "https://www.google.com/search?q=" + consulta;
+
+    const ventana = window.open(
+      url,
       "_blank",
-      "noopener"
+      "noopener,noreferrer"
     );
+
+    if (!ventana && estado) {
+      estado.textContent =
+        "El navegador bloqueó la ventana emergente. " +
+        "Permite las ventanas emergentes para continuar.";
+    }
   }
 
+  /* =========================================================
+     DETECCION DE TENSION SEGUN INSTALACION
+     ========================================================= */
+
+  function actualizarTension() {
+
+    const tipo = elemento("tipoInstalacion");
+    const tension = elemento("tensionInst");
+
+    if (!tipo || !tension) return;
+
+    const valor = tipo.value.toLowerCase();
+
+    if (valor.includes("trif")) {
+      tension.value = "380";
+    } else if (valor.includes("mono")) {
+      tension.value = "220";
+    }
+  }
+
+  /* =========================================================
+     INICIALIZACION
+     ========================================================= */
+
   function iniciar() {
+
     cargarInstalacion();
+
     renderizarRIC();
 
     const tipo = elemento("tipoInstalacion");
+
     if (tipo && !tipo.dataset.electricproListener) {
+
       tipo.dataset.electricproListener = "true";
-      tipo.addEventListener("change", () => {
-        const valor = tipo.value.toLowerCase();
-        const tension = elemento("tensionInst");
 
-        if (!tension) return;
-
-        if (valor.includes("trif")) {
-          tension.value = "380";
-        } else if (valor.includes("mono")) {
-          tension.value = "220";
-        }
-      });
+      tipo.addEventListener(
+        "change",
+        actualizarTension
+      );
     }
   }
 
+  /* =========================================================
+     API PUBLICA DEL MODULO
+     ========================================================= */
+
   window.ModulosElectricPro = {
+
     version: VERSION,
+
     pliegosRIC: RIC,
+
     guardarInstalacion: mostrarInstalacion,
+
     cargarInstalacion,
+
     renderizarRIC,
+
     buscarRIC,
+
+    actualizarTension,
+
     iniciar
   };
 
+  /* COMPATIBILIDAD CON CODIGO ANTERIOR */
+
   window.guardarInstalacion = mostrarInstalacion;
 
+  /* =========================================================
+     ARRANQUE AUTOMATICO
+     ========================================================= */
+
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", iniciar, { once: true });
+
+    document.addEventListener(
+      "DOMContentLoaded",
+      iniciar,
+      { once: true }
+    );
+
   } else {
+
     iniciar();
   }
+
 })();
