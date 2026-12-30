@@ -151,6 +151,7 @@
       const circuito = this.buscar(id);
       if (!circuito) return false;
 
+      const anterior = copiarProfundo(circuito);
       const potencia = numeroValido(punto.potencia, 0);
 
       if (potencia < 0) {
@@ -172,7 +173,10 @@
 
       circuito.fechaActualizacion = new Date().toISOString();
 
-      this.guardar();
+      if (!this.guardar()) {
+        Object.assign(circuito, anterior);
+        return false;
+      }
 
       return true;
     },
@@ -182,6 +186,7 @@
       const circuito = this.buscar(idCircuito);
       if (!circuito) return false;
 
+      const anterior = copiarProfundo(circuito);
       const cantidadAnterior = circuito.puntos.length;
 
       circuito.puntos = circuito.puntos.filter(
@@ -196,7 +201,10 @@
 
       circuito.fechaActualizacion = new Date().toISOString();
 
-      this.guardar();
+      if (!this.guardar()) {
+        Object.assign(circuito, anterior);
+        return false;
+      }
 
       return true;
     },
@@ -258,6 +266,7 @@
       const circuito = this.buscar(id);
       if (!circuito) return false;
 
+      const anterior = copiarProfundo(circuito);
       const camposPermitidos = [
         "nombre",
         "tipo",
@@ -307,7 +316,10 @@
 
       circuito.fechaActualizacion = new Date().toISOString();
 
-      this.guardar();
+      if (!this.guardar()) {
+        Object.assign(circuito, anterior);
+        return false;
+      }
 
       return circuito;
     },
@@ -345,11 +357,16 @@
       const circuito = this.buscar(id);
       if (!circuito || !proyectoId) return false;
 
+      const anterior = circuito.proyectoId;
       circuito.proyectoId = proyectoId;
 
       circuito.fechaActualizacion = new Date().toISOString();
 
-      return this.guardar();
+      if (!this.guardar()) {
+        circuito.proyectoId = anterior;
+        return false;
+      }
+      return true;
     },
 
     asociarTablero(id, tableroId) {
@@ -357,11 +374,16 @@
       const circuito = this.buscar(id);
       if (!circuito || !tableroId) return false;
 
+      const anterior = circuito.tableroId;
       circuito.tableroId = tableroId;
 
       circuito.fechaActualizacion = new Date().toISOString();
 
-      return this.guardar();
+      if (!this.guardar()) {
+        circuito.tableroId = anterior;
+        return false;
+      }
+      return true;
     },
 
     desvincularTablero(id) {
@@ -369,11 +391,16 @@
       const circuito = this.buscar(id);
       if (!circuito) return false;
 
+      const anterior = circuito.tableroId;
       circuito.tableroId = null;
 
       circuito.fechaActualizacion = new Date().toISOString();
 
-      return this.guardar();
+      if (!this.guardar()) {
+        circuito.tableroId = anterior;
+        return false;
+      }
+      return true;
     },
 
     duplicar(id, opciones = {}) {
