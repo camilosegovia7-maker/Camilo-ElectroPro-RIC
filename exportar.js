@@ -771,13 +771,28 @@
 
       if (!confirmar) return;
 
+      // Primero capturamos el estado completo. Si alguna lectura falla,
+      // no se ha escrito nada y no debe iniciarse una restauración parcial.
       const estadoAnterior = {};
 
       try {
         CLAVES.forEach(clave => {
           estadoAnterior[clave] = localStorage.getItem(clave);
         });
+      } catch (error) {
+        console.error(
+          "No se pudo verificar el almacenamiento antes de restaurar:",
+          error
+        );
+        alert(
+          "No se inició la restauración porque no fue posible leer " +
+          "todo el almacenamiento actual. Tus datos no fueron modificados. " +
+          error.message
+        );
+        return;
+      }
 
+      try {
         CLAVES.forEach(clave => {
           if (!Object.prototype.hasOwnProperty.call(datos, clave)) {
             return;
@@ -804,7 +819,7 @@
           CLAVES.forEach(clave => {
             const anterior = estadoAnterior[clave];
 
-            if (anterior === null || anterior === undefined) {
+            if (anterior === null) {
               localStorage.removeItem(clave);
             } else {
               localStorage.setItem(clave, anterior);
