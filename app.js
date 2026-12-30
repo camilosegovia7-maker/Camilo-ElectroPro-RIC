@@ -1,67 +1,244 @@
+
 "use strict";
 
-// Camilo ElectricPro RIC.
-// Aplicación principal
+/* =========================================================
+   CAMILO ELECTRICPRO RIC
+   APLICACION PRINCIPAL E INTEGRACION
+   VERSION 5.0.0
+   ========================================================= */
 
-const ElectricPro = {
-  nombre: "Camilo ElectricPro RIC.",
-  version: "1.0.0",
+(function () {
 
-  iniciar() {
-    console.log("Camilo ElectricPro RIC iniciado.");
+  const VERSION = "5.0.0";
+  const NOMBRE = "Camilo ElectricPro RIC";
 
-    const version = document.getElementById("version-app");
-    if (version) {
-      version.textContent = this.version;
-    }
+  let inicializada = false;
 
-    this.registrarServiceWorker();
-  },
+  const SECCIONES = [
+    "inicio",
+    "proyectos",
+    "instalaciones",
+    "tableros",
+    "calculos",
+    "planos",
+    "foto",
+    "materiales",
+    "ric",
+    "motores"
+  ];
 
-  registrarServiceWorker() {
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("./service-worker.js")
-        .then(() => console.log("Service Worker registrado."))
-        .catch(error => console.error("Error PWA:", error));
-    }
-  },
+  function obtenerElemento(id) {
+    return document.getElementById(id);
+  }
 
-  mostrarModulo(nombre) {
-    const modulos = document.querySelectorAll(".modulo");
+  function mostrarSeccion(id) {
+    if (!SECCIONES.includes(id)) return false;
 
-    modulos.forEach(modulo => {
-      modulo.hidden = modulo.id !== nombre;
+    const destino = obtenerElemento(id);
+    if (!destino) return false;
+
+    SECCIONES.forEach(seccion => {
+      const elemento = obtenerElemento(seccion);
+
+      if (elemento) {
+        elemento.hidden = seccion !== id;
+        elemento.style.display = seccion === id ? "" : "none";
+      }
     });
 
-    const destino = document.getElementById(nombre);
-    if (destino) {
-      destino.hidden = false;
-      destino.scrollIntoView({ behavior: "smooth" });
-    }
-  },
+    document.querySelectorAll("[data-seccion]").forEach(boton => {
+      const activo = boton.dataset.seccion === id;
+      boton.classList.toggle("activo", activo);
+      boton.setAttribute("aria-current", activo ? "page" : "false");
+    });
 
-  calcularPotencia(volts, amperes, factor = 1) {
-    return Number(volts) * Number(amperes) * Number(factor);
-  },
+    try {
+      localStorage.setItem("electricpro_seccion_activa", id);
+    } catch (_) {}
 
-  calcularCorriente(potencia, voltaje, trifasico = false) {
-    if (voltaje <= 0) return null;
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth"
+    });
 
-    return trifasico
-      ? potencia / (Math.sqrt(3) * voltaje)
-      : potencia / voltaje;
-  },
-
-  calcularPotenciaTrifasica(voltaje, corriente, factor = 1) {
-    return Math.sqrt(3) *
-      Number(voltaje) *
-      Number(corriente) *
-      Number(factor);
+    return true;
   }
-}; 
 
-document.addEventListener("DOMContentLoaded", () => {
-  ElectricPro.iniciar();
-});
+  function instalarNavegacion() {
+    document.addEventListener("click", function (evento) {
+      const boton = evento.target.closest("[data-seccion]");
 
-window.ElectricPro = ElectricPro;
+      if (!boton) return;
+
+      const seccion = boton.dataset.seccion;
+
+      if (mostrarSeccion(seccion)) {
+        evento.preventDefault();
+      }
+    });
+  }
+
+  function restaurarSeccion() {
+    let seccion = "inicio";
+
+    try {
+      seccion = localStorage.getItem(
+        "electricpro_seccion_activa"
+      ) || "inicio";
+    } catch (_) {}
+
+    if (!mostrarSeccion(seccion)) {
+      mostrarSeccion("inicio");
+    }
+  }
+
+  function iniciarModulo(nombre, metodo) {
+    try {
+      const modulo = window[nombre];
+
+      if (modulo && typeof modulo[metodo] === "function") {
+        modulo[metodo]();
+        return true;
+      }
+    } catch (error) {
+      console.error(
+        "Error iniciando módulo " + nombre + ":",
+        error
+      );
+    }
+
+    return false;
+  }
+
+  function iniciarModulos() {
+    iniciarModulo("ProyectosElectricPro", "renderizar");
+    iniciarModulo("TablerosElectricPro", "renderizar");
+    iniciarModulo("MaterialesElectricPro", "renderizar");
+    iniciarModulo("AutomatismosElectricPro", "renderizar");
+
+    iniciarModulo("ModulosElectricPro", "renderizar");
+    iniciarModulo("MotoresPortones", "renderizar");
+  }
+
+  function mostrarEstadoAplicacion() {
+    const version = obtenerElemento("versionAplicacion");
+
+    if (version) {
+      version.textContent = VERSION;
+    }
+
+    const nombre = obtenerElemento("nombreAplicacion");
+
+    if (nombre) {
+      nombre.textContent = NOMBRE;
+    }
+  }
+
+  function controlarErrores() {
+    window.addEventListener("error", function (evento) {
+      console.error(
+        "Error en Camilo ElectricPro RIC:",
+        evento.message,
+        evento.filename,
+        evento.lineno
+      );
+    });
+
+    window.addEventListener(
+      "unhandledrejection",
+      function (evento) {
+        console.error(
+          "Error de operación:",
+          evento.reason
+        );
+      }
+    );
+  }
+
+  function comprobarAlmacenamiento() {
+    try {
+      const prueba = "__electricpro_test__";
+
+      localStorage.setItem(prueba, "ok");
+      localStorage.removeItem(prueba);
+
+      return true;
+    } catch (error) {
+      console.error("Almacenamiento no disponible:", error);
+      return false;
+    }
+  }
+
+  function obtenerEstado() {
+    return {
+      nombre: NOMBRE,
+      version: VERSION,
+      inicializada,
+      almacenamientoDisponible: comprobarAlmacenamiento(),
+      modulos: {
+        calculos: !!window.CalculosElectricos,
+        modulos: !!window.ModulosElectricPro,
+        circuitos: !!window.CircuitosElectricPro,
+        tableros: !!window.TablerosElectricPro,
+        materiales: !!window.MaterialesElectricPro,
+        proyectos: !!window.ProyectosElectricPro,
+        automatismos: !!window.AutomatismosElectricPro,
+        motores: !!window.MotoresPortones,
+        exportacion: !!window.ExportarElectricPro
+      }
+    };
+  }
+
+  function inicializar() {
+    if (inicializada) return;
+
+    inicializada = true;
+
+    controlarErrores();
+    instalarNavegacion();
+    mostrarEstadoAplicacion();
+    iniciarModulos();
+    restaurarSeccion();
+
+    const almacenamiento = comprobarAlmacenamiento();
+
+    if (!almacenamiento) {
+      console.warn(
+        "El almacenamiento local no está disponible."
+      );
+    }
+
+    console.info(
+      NOMBRE + " versión " + VERSION +
+      " inicializada."
+    );
+
+    console.info(
+      "Estado de módulos:",
+      obtenerEstado().modulos
+    );
+  }
+
+  // Navegación compatible con los botones existentes.
+  window.show = mostrarSeccion;
+
+  // API principal de la aplicación.
+  window.CamiloElectricProRIC = {
+    nombre: NOMBRE,
+    version: VERSION,
+    inicializar,
+    mostrarSeccion,
+    obtenerEstado
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener(
+      "DOMContentLoaded",
+      inicializar,
+      { once: true }
+    );
+  } else {
+    inicializar();
+  }
+
+})();
