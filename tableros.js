@@ -14,6 +14,7 @@
 
   let iniciado = false;
   let eventosConfigurados = false;
+  let almacenamientoBloqueado = false;
 
   function nuevoId() {
     return window.crypto && window.crypto.randomUUID
@@ -42,24 +43,40 @@
   }
 
   function cargar() {
+    let datos;
+
     try {
-      const datos = JSON.parse(
-        localStorage.getItem(STORAGE_KEY) || "[]"
-      );
-
-      return Array.isArray(datos)
-        ? datos.filter(t =>
-            t &&
-            typeof t === "object" &&
-            Array.isArray(t.componentes) &&
-            Array.isArray(t.circuitos)
-          )
-        : [];
-
+      const almacenados = localStorage.getItem(STORAGE_KEY);
+      datos = JSON.parse(almacenados === null ? "[]" : almacenados);
     } catch (error) {
       console.error("Error al cargar tableros:", error);
+      almacenamientoBloqueado = true;
+      alert("No se pudieron leer los tableros guardados. Se conservaron los datos originales y se bloquearon las escrituras para evitar su pérdida.");
       return [];
     }
+
+    const estructuraValida = Array.isArray(datos) &&
+      datos.every(tablero =>
+        tablero &&
+        typeof tablero === "object" &&
+        !Array.isArray(tablero) &&
+        Array.isArray(tablero.componentes) &&
+        Array.isArray(tablero.circuitos) &&
+        tablero.componentes.every(item =>
+          item && typeof item === "object" && !Array.isArray(item)
+        ) &&
+        tablero.circuitos.every(item =>
+          item && typeof item === "object" && !Array.isArray(item)
+        )
+      );
+
+    if (!estructuraValida) {
+      almacenamientoBloqueado = true;
+      alert("La estructura de los tableros guardados no es válida. Se conservaron los datos originales y se bloquearon las escrituras.");
+      return [];
+    }
+
+    return datos;
   }
 
   const TablerosElectricPro = {
@@ -68,6 +85,11 @@
     proyectos: cargar(),
 
     guardar() {
+      if (almacenamientoBloqueado) {
+        alert("Los tableros guardados no se pudieron leer. Se bloqueó la escritura para proteger la información original.");
+        return false;
+      }
+
       try {
         localStorage.setItem(
           STORAGE_KEY,
