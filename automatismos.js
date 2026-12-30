@@ -14,6 +14,7 @@
 
   let equipos = [];
   let fotografiasSeleccionadas = [];
+  let iniciado = false;
 
   const fabricantes = [
     "FAAC", "BFT", "NICE", "CAME", "GENIUS",
@@ -886,8 +887,11 @@
   }
 
   function iniciar() {
-    cargar();
+    if (iniciado) return true;
+
     renderizar();
+    iniciado = true;
+    return true;
   }
 
   cargar();
