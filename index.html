@@ -5,6 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#101820">
+  <meta name="description" content="Camilo ElectricPro RIC: diseño, cálculo y documentación de instalaciones eléctricas.">
 
   <title>Camilo ElectricPro RIC</title>
 
@@ -39,9 +40,9 @@
     }
 
     header h1 {
-      font-size: 23px;
       margin: 0;
       color: var(--gold);
+      font-size: 23px;
     }
 
     header p {
@@ -166,6 +167,7 @@
     }
 
     canvas {
+      display: block;
       width: 100%;
       background: white;
       border-radius: 8px;
@@ -185,6 +187,12 @@
       gap: 8px;
       margin-top: 13px;
     }
+
+    .estado-modulo {
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 10px;
+    }
   </style>
 </head>
 
@@ -195,7 +203,7 @@
   <p>INGENIERÍA · DISEÑO · CÁLCULO · PLANOS ELÉCTRICOS</p>
 </header>
 
-<nav>
+<nav aria-label="Navegación principal">
   <button onclick="show('inicio')">Inicio</button>
   <button onclick="show('proyectos')">Proyectos</button>
   <button onclick="show('instalaciones')">Instalaciones</button>
@@ -210,231 +218,375 @@
 
 <main>
 
-<section id="inicio" class="active">
-  <h2>Panel principal</h2>
+  <!-- INICIO -->
+  <section id="inicio" class="active">
+    <h2>Panel principal</h2>
 
-  <div class="card">
-    <h3>Bienvenido a ElectricPro RIC</h3>
-    Diseña, calcula, documenta y organiza tus proyectos eléctricos desde tu teléfono.
-    <p class="muted">
-      Plataforma de trabajo para instalaciones residenciales, comerciales e industriales.
-    </p>
-  </div>
-
-  <div class="grid">
-    <button class="module" onclick="show('proyectos')"><strong>📁 Proyectos</strong>Crear y administrar proyectos.</button>
-    <button class="module" onclick="show('instalaciones')"><strong>⚡ Instalaciones</strong>Residenciales, comerciales e industriales.</button>
-    <button class="module" onclick="show('tableros')"><strong>▤ Tableros</strong>Diseño manual y automático.</button>
-    <button class="module" onclick="show('calculos')"><strong>🧮 Cálculos</strong>Corriente y potencia.</button>
-    <button class="module" onclick="show('planos')"><strong>📐 Planos</strong>Dibujo de planos eléctricos.</button>
-    <button class="module" onclick="show('foto')"><strong>📷 Digitalización</strong>Fotografiar planos existentes.</button>
-    <button class="module" onclick="show('materiales')"><strong>📋 Materiales</strong>Listas de materiales.</button>
-    <button class="module" onclick="show('ric')"><strong>📚 Normativa RIC</strong>Consulta técnica.</button>
-    <button class="module" onclick="show('motores')"><strong>⚙ Motores</strong>Automatización de motores y portones.</button>
-  </div>
-</section>
-
-<section id="proyectos">
-  <h2>Gestión de proyectos</h2>
-  <div class="card">
-    <label>Nombre del proyecto</label>
-    <input id="nombreProyecto" placeholder="Ej. Instalación vivienda">
-    <label>Cliente</label>
-    <input id="cliente" placeholder="Nombre del cliente">
-    <label>Ubicación</label>
-    <input id="ubicacion" placeholder="Comuna, ciudad">
-    <label>Tipo de instalación</label>
-    <select id="tipoProyecto">
-      <option>Residencial</option>
-      <option>Comercial</option>
-      <option>Industrial</option>
-    </select>
-    <label>Descripción</label>
-    <textarea id="descripcion" placeholder="Detalles del proyecto"></textarea>
-    <button onclick="guardarProyecto()">Guardar proyecto</button>
-  </div>
-  <div class="card">
-    <h3>Mis proyectos</h3>
-    <div id="listaProyectos">Todavía no hay proyectos guardados.</div>
-  </div>
-</section>
-
-<section id="instalaciones">
-  <h2>Tipos de instalaciones</h2>
-  <div class="card">
-    <label>Seleccionar instalación</label>
-    <select id="tipoInstalacion">
-      <option>Residencial</option>
-      <option>Comercial</option>
-      <option>Industrial</option>
-    </select>
-    <label>Tipo de alimentación</label>
-    <select id="alimentacion">
-      <option>Monofásica</option>
-      <option>Trifásica</option>
-    </select>
-    <label>Tensión nominal (V)</label>
-    <input type="number" id="tensionInst" value="220">
-    <label>Descripción de la instalación</label>
-    <textarea placeholder="Describe las características de la instalación"></textarea>
-    <p class="muted">Los parámetros deben verificarse según las condiciones reales de suministro y normativa vigente.</p>
-  </div>
-</section>
-
-<section id="tableros">
-  <h2>Diseño de tableros eléctricos</h2>
-  <div class="card">
-    <label>Tipo de tablero</label>
-    <select id="tipoTablero">
-      <option>Tablero general</option>
-      <option>Tablero de distribución</option>
-      <option>Tablero de fuerza</option>
-      <option>Tablero de alumbrado</option>
-      <option>Tablero de transferencia</option>
-    </select>
-    <label>Modo de diseño</label>
-    <select>
-      <option>Manual</option>
-      <option>Automático (asistido)</option>
-      <option>Mixto</option>
-    </select>
-    <label>Sistema</label>
-    <select>
-      <option>Monofásico</option>
-      <option>Trifásico</option>
-    </select>
-    <label>Alimentación</label>
-    <select>
-      <option>Red eléctrica</option>
-      <option>Generador</option>
-      <option>Red y generador</option>
-    </select>
-    <label>Número de circuitos</label>
-    <input type="number" id="numCircuitos" value="6" min="1">
-    <button onclick="generarTablero()">Generar esquema de tablero</button>
-    <div id="resultadoTablero" class="result">Configura el tablero para generar una propuesta inicial.</div>
-  </div>
-</section>
-
-<section id="calculos">
-  <h2>Calculadora eléctrica</h2>
-  <div class="card">
-    <label>Sistema eléctrico</label>
-    <select id="sistemaCalculo" onchange="cambiarTension()">
-      <option value="mono">Monofásico</option>
-      <option value="tri">Trifásico</option>
-    </select>
-    <label>Potencia (W)</label>
-    <input type="number" id="potencia" value="5000">
-    <label>Tensión (V)</label>
-    <input type="number" id="tension" value="220">
-    <label>Factor de potencia</label>
-    <input type="number" id="fp" value="0.9" min="0.01" max="1" step="0.01">
-    <label>Rendimiento (0 a 1)</label>
-    <input type="number" id="rendimiento" value="1" min="0.01" max="1" step="0.01">
-    <button onclick="calcular()">Calcular corriente</button>
-    <div id="resultadoCalculo" class="result">Aquí aparecerán los resultados.</div>
-    <p class="muted">Cálculo orientativo. No dimensiona automáticamente conductores ni protecciones.</p>
-  </div>
-</section>
-
-<section id="planos">
-  <h2>Dibujo de planos eléctricos</h2>
-  <div class="card">
-    <label>Nombre del plano</label>
-    <input id="nombrePlano" value="Plano eléctrico">
-    <label>Herramienta de dibujo</label>
-    <select id="herramienta">
-      <option value="linea">Línea</option>
-      <option value="punto">Punto</option>
-      <option value="texto">Texto</option>
-    </select>
-    <label>Texto para insertar</label>
-    <input id="textoPlano" placeholder="Ej. Enchufe, luminaria, tablero">
-    <canvas id="lienzo" width="900" height="520"></canvas>
-    <div class="actions">
-      <button onclick="limpiarPlano()">Limpiar</button>
-      <button onclick="descargarPlano()">Guardar plano PNG</button>
-      <button class="gold" onclick="window.print()">Imprimir / PDF</button>
+    <div class="card">
+      <h3>Bienvenido a Camilo ElectricPro RIC</h3>
+      Diseña, calcula, documenta y organiza tus proyectos eléctricos desde tu teléfono.
+      <p class="muted">
+        Plataforma de trabajo para instalaciones residenciales,
+        comerciales e industriales.
+      </p>
     </div>
-    <small>Toca o arrastra sobre el plano para dibujar. Es un editor inicial de esquemas, no un CAD técnico.</small>
-  </div>
-</section>
 
-<section id="foto">
-  <h2>Digitalización de planos</h2>
-  <div class="card">
-    <p>Selecciona una fotografía o imagen de un plano eléctrico.</p>
-    <label>Fotografiar o seleccionar imagen</label>
-    <input type="file" id="imagenPlano" accept="image/*" capture="environment" onchange="cargarImagen(event)">
-    <div id="vistaImagen"></div>
-    <p class="muted">La imagen se podrá utilizar como referencia visual para redibujar el plano. La conversión automática a geometría CAD y la detección de símbolos se incorporarán en una etapa posterior.</p>
-  </div>
-</section>
+    <div class="grid">
+      <button class="module" onclick="show('proyectos')">
+        <strong>📁 Proyectos</strong>
+        Crear y administrar proyectos.
+      </button>
 
-<section id="materiales">
-  <h2>Lista de materiales</h2>
-  <div class="card">
-    <label>Material</label>
-    <input id="materialNombre" placeholder="Ej. Cable de cobre">
-    <label>Especificación</label>
-    <input id="materialDetalle" placeholder="Ej. Sección y tipo">
-    <label>Cantidad</label>
-    <input type="number" id="materialCantidad" value="1">
-    <label>Unidad</label>
-    <select id="materialUnidad">
-      <option>Unidad</option>
-      <option>Metro</option>
-      <option>Rollo</option>
-      <option>Juego</option>
-      <option>Global</option>
-    </select>
-    <button onclick="agregarMaterial()">Agregar material</button>
-    <div id="tablaMateriales"></div>
-    <button class="gold" onclick="window.print()">Imprimir lista / PDF</button>
-  </div>
-</section>
+      <button class="module" onclick="show('instalaciones')">
+        <strong>⚡ Instalaciones</strong>
+        Residenciales, comerciales e industriales.
+      </button>
 
-<section id="ric">
-  <h2>Normativa eléctrica RIC</h2>
-  <div class="card">
-    <h3>Reglamentos de instalaciones de consumo</h3>
-    <p>Biblioteca de consulta para los Pliegos Técnicos Normativos RIC de Chile.</p>
-    <p>Áreas de consulta:</p>
-    <ul>
-      <li>RIC 01: Empalmes.</li>
-      <li>RIC 02: Tableros eléctricos.</li>
-      <li>RIC 03: Alimentadores y demanda de una instalación.</li>
-      <li>RIC 04: Conductores y canalizaciones.</li>
-      <li>RIC 05: Protección contra contactos eléctricos y puesta a tierra.</li>
-      <li>RIC 06: Puesta a tierra y enlace equipotencial.</li>
-      <li>RIC 07: Instalaciones de equipos.</li>
-      <li>RIC 08: Sistemas de emergencia.</li>
-      <li>RIC 09: Sistemas de autogeneración.</li>
-      <li>RIC 10: Instalaciones de uso general.</li>
-      <li>RIC 11: Instalaciones especiales.</li>
-      <li>RIC 12: Instalaciones en ambientes explosivos.</li>
-      <li>RIC 13: Subestaciones y salas eléctricas.</li>
-      <li>RIC 14: Exigencias de eficiencia energética.</li>
-      <li>RIC 15: Infraestructura para recarga de vehículos eléctricos.</li>
-      <li>RIC 16: Subsistemas de distribución.</li>
-      <li>RIC 17: Operación y mantenimiento.</li>
-      <li>RIC 18: Presentación de proyectos.</li>
-      <li>RIC 19: Puesta en servicio.</li>
-    </ul>
-    <p class="muted">El contenido normativo íntegro y sus versiones vigentes deberán integrarse desde las publicaciones oficiales de la SEC. Esta lista es orientativa y no sustituye la consulta del texto oficial.</p>
-    <button onclick="window.open('https://www.sec.cl/','_blank')">Consultar SEC</button>
-  </div>
-</section>
+      <button class="module" onclick="show('tableros')">
+        <strong>▤ Tableros</strong>
+        Diseño manual, automático y mixto.
+      </button>
 
-<section id="motores">
-  <h2>Automatización de motores y portones</h2>
-  <div class="card">
-    <h3>Biblioteca de motores</h3>
-    <p>Identificación, configuración y asistencia técnica para motores de portones automáticos.</p>
-    <div id="contenidoMotores">Cargando módulo de motores...</div>
-  </div>
-</section>
+      <button class="module" onclick="show('calculos')">
+        <strong>🧮 Cálculos</strong>
+        Cálculos eléctricos y memorias.
+      </button>
+
+      <button class="module" onclick="show('planos')">
+        <strong>📐 Planos</strong>
+        Diseño y edición de planos.
+      </button>
+
+      <button class="module" onclick="show('foto')">
+        <strong>📷 Digitalización</strong>
+        Fotografías de planos existentes.
+      </button>
+
+      <button class="module" onclick="show('materiales')">
+        <strong>📋 Materiales</strong>
+        Listas y cantidades.
+      </button>
+
+      <button class="module" onclick="show('ric')">
+        <strong>📚 Normativa RIC</strong>
+        Consulta técnica chilena.
+      </button>
+
+      <button class="module" onclick="show('motores')">
+        <strong>⚙ Motores</strong>
+        Automatización de portones.
+      </button>
+    </div>
+  </section>
+
+  <!-- PROYECTOS -->
+  <section id="proyectos">
+    <h2>Gestión de proyectos</h2>
+
+    <div class="card">
+      <label for="nombreProyecto">Nombre del proyecto</label>
+      <input id="nombreProyecto" placeholder="Ej. Instalación vivienda">
+
+      <label for="cliente">Cliente</label>
+      <input id="cliente" placeholder="Nombre del cliente">
+
+      <label for="ubicacion">Ubicación</label>
+      <input id="ubicacion" placeholder="Comuna, ciudad">
+
+      <label for="tipoProyecto">Tipo de instalación</label>
+      <select id="tipoProyecto">
+        <option>Residencial</option>
+        <option>Comercial</option>
+        <option>Industrial</option>
+      </select>
+
+      <label for="descripcion">Descripción</label>
+      <textarea id="descripcion" placeholder="Detalles del proyecto"></textarea>
+
+      <button onclick="guardarProyecto()">Guardar proyecto</button>
+    </div>
+
+    <div class="card">
+      <h3>Mis proyectos</h3>
+      <div id="listaProyectos">Cargando proyectos...</div>
+    </div>
+  </section>
+
+  <!-- INSTALACIONES -->
+  <section id="instalaciones">
+    <h2>Tipos de instalaciones</h2>
+
+    <div class="card">
+      <label for="tipoInstalacion">Seleccionar instalación</label>
+      <select id="tipoInstalacion">
+        <option>Residencial</option>
+        <option>Comercial</option>
+        <option>Industrial</option>
+      </select>
+
+      <label for="alimentacion">Tipo de alimentación</label>
+      <select id="alimentacion">
+        <option>Monofásica</option>
+        <option>Trifásica</option>
+      </select>
+
+      <label for="tensionInst">Tensión nominal (V)</label>
+      <input type="number" id="tensionInst" value="220">
+
+      <label for="descripcionInstalacion">Descripción de la instalación</label>
+      <textarea id="descripcionInstalacion"
+        placeholder="Describe las características de la instalación"></textarea>
+
+      <p class="muted">
+        Los parámetros deben verificarse según las condiciones reales
+        de suministro y normativa vigente.
+      </p>
+    </div>
+  </section>
+
+  <!-- TABLEROS -->
+  <section id="tableros">
+    <h2>Diseño de tableros eléctricos</h2>
+
+    <div class="card">
+      <label for="tipoTablero">Tipo de tablero</label>
+      <select id="tipoTablero">
+        <option>Tablero general</option>
+        <option>Tablero de distribución</option>
+        <option>Tablero de fuerza</option>
+        <option>Tablero de alumbrado</option>
+        <option>Tablero de transferencia</option>
+      </select>
+
+      <label for="modoTablero">Modo de diseño</label>
+      <select id="modoTablero">
+        <option>Manual</option>
+        <option>Automático (asistido)</option>
+        <option>Mixto</option>
+      </select>
+
+      <label for="sistemaTablero">Sistema</label>
+      <select id="sistemaTablero">
+        <option>Monofásico</option>
+        <option>Trifásico</option>
+      </select>
+
+      <label for="alimentacionTablero">Alimentación</label>
+      <select id="alimentacionTablero">
+        <option>Red eléctrica</option>
+        <option>Generador</option>
+        <option>Red y generador</option>
+      </select>
+
+      <label for="numCircuitos">Número de circuitos</label>
+      <input type="number" id="numCircuitos" value="6" min="1">
+
+      <button onclick="generarTablero()">Generar esquema de tablero</button>
+
+      <div id="resultadoTablero" class="result">
+        Configura el tablero para generar una propuesta.
+      </div>
+
+      <div id="contenidoTableros"></div>
+    </div>
+  </section>
+
+  <!-- CÁLCULOS -->
+  <section id="calculos">
+    <h2>Cálculos eléctricos</h2>
+
+    <div class="card">
+      <label for="sistemaCalculo">Sistema eléctrico</label>
+      <select id="sistemaCalculo" onchange="cambiarTension()">
+        <option value="mono">Monofásico</option>
+        <option value="tri">Trifásico</option>
+      </select>
+
+      <label for="potencia">Potencia (W)</label>
+      <input type="number" id="potencia" value="5000">
+
+      <label for="tension">Tensión (V)</label>
+      <input type="number" id="tension" value="220">
+
+      <label for="fp">Factor de potencia</label>
+      <input type="number" id="fp" value="0.9"
+        min="0.01" max="1" step="0.01">
+
+      <label for="rendimiento">Rendimiento (0 a 1)</label>
+      <input type="number" id="rendimiento" value="1"
+        min="0.01" max="1" step="0.01">
+
+      <button onclick="calcular()">Calcular corriente</button>
+
+      <div id="resultadoCalculo" class="result">
+        Aquí aparecerán los resultados.
+      </div>
+
+      <div id="contenidoCalculos"></div>
+
+      <p class="muted">
+        Los resultados deben verificarse con las condiciones reales
+        de la instalación y la normativa aplicable.
+      </p>
+    </div>
+  </section>
+
+  <!-- PLANOS -->
+  <section id="planos">
+    <h2>Diseño de planos eléctricos</h2>
+
+    <div class="card">
+      <label for="nombrePlano">Nombre del plano</label>
+      <input id="nombrePlano" value="Plano eléctrico">
+
+      <label for="herramienta">Herramienta de dibujo</label>
+      <select id="herramienta">
+        <option value="linea">Línea</option>
+        <option value="punto">Punto</option>
+        <option value="texto">Texto</option>
+      </select>
+
+      <label for="textoPlano">Texto para insertar</label>
+      <input id="textoPlano"
+        placeholder="Ej. Enchufe, luminaria, tablero">
+
+      <canvas id="lienzo" width="900" height="520"></canvas>
+
+      <div class="actions">
+        <button onclick="limpiarPlano()">Limpiar</button>
+        <button onclick="descargarPlano()">Guardar plano PNG</button>
+        <button class="gold" onclick="window.print()">Imprimir / PDF</button>
+      </div>
+
+      <div id="contenidoPlanos"></div>
+
+      <small>
+        El editor y las herramientas de planos se completan mediante
+        el módulo correspondiente.
+      </small>
+    </div>
+  </section>
+
+  <!-- DIGITALIZACIÓN -->
+  <section id="foto">
+    <h2>Digitalización de planos</h2>
+
+    <div class="card">
+      <p>Selecciona una fotografía o imagen de un plano eléctrico.</p>
+
+      <label for="imagenPlano">Fotografiar o seleccionar imagen</label>
+      <input type="file" id="imagenPlano"
+        accept="image/*" capture="environment"
+        onchange="cargarImagen(event)">
+
+      <div id="vistaImagen"></div>
+      <div id="contenidoDigitalizacion"></div>
+
+      <p class="muted">
+        La fotografía puede utilizarse como referencia visual
+        para documentar y redibujar el plano.
+      </p>
+    </div>
+  </section>
+
+  <!-- MATERIALES -->
+  <section id="materiales">
+    <h2>Lista de materiales</h2>
+
+    <div class="card">
+      <label for="materialNombre">Material</label>
+      <input id="materialNombre" placeholder="Ej. Cable de cobre">
+
+      <label for="materialDetalle">Especificación</label>
+      <input id="materialDetalle" placeholder="Ej. Sección y tipo">
+
+      <label for="materialCantidad">Cantidad</label>
+      <input type="number" id="materialCantidad" value="1">
+
+      <label for="materialUnidad">Unidad</label>
+      <select id="materialUnidad">
+        <option>Unidad</option>
+        <option>Metro</option>
+        <option>Rollo</option>
+        <option>Juego</option>
+        <option>Global</option>
+      </select>
+
+      <button onclick="agregarMaterial()">Agregar material</button>
+
+      <div id="tablaMateriales"></div>
+      <div id="contenidoMateriales"></div>
+
+      <button class="gold" onclick="window.print()">
+        Imprimir lista / PDF
+      </button>
+    </div>
+  </section>
+
+  <!-- NORMATIVA RIC -->
+  <section id="ric">
+    <h2>Normativa eléctrica RIC</h2>
+
+    <div class="card">
+      <h3>Reglamentos de instalaciones de consumo</h3>
+
+      <p>
+        Biblioteca de consulta para los Pliegos Técnicos
+        Normativos RIC de Chile.
+      </p>
+
+      <ul>
+        <li>RIC 01: Empalmes.</li>
+        <li>RIC 02: Tableros eléctricos.</li>
+        <li>RIC 03: Alimentadores y demanda.</li>
+        <li>RIC 04: Conductores y canalizaciones.</li>
+        <li>RIC 05: Protección contra contactos eléctricos.</li>
+        <li>RIC 06: Puesta a tierra y enlace equipotencial.</li>
+        <li>RIC 07: Instalaciones de equipos.</li>
+        <li>RIC 08: Sistemas de emergencia.</li>
+        <li>RIC 09: Sistemas de autogeneración.</li>
+        <li>RIC 10: Instalaciones de uso general.</li>
+        <li>RIC 11: Instalaciones especiales.</li>
+        <li>RIC 12: Instalaciones en ambientes explosivos.</li>
+        <li>RIC 13: Subestaciones y salas eléctricas.</li>
+        <li>RIC 14: Exigencias de eficiencia energética.</li>
+        <li>RIC 15: Infraestructura para recarga de vehículos eléctricos.</li>
+        <li>RIC 16: Subsistemas de distribución.</li>
+        <li>RIC 17: Operación y mantenimiento.</li>
+        <li>RIC 18: Presentación de proyectos.</li>
+        <li>RIC 19: Puesta en servicio.</li>
+      </ul>
+
+      <div id="contenidoRIC"></div>
+
+      <p class="muted">
+        La consulta técnica debe contrastarse con los documentos
+        oficiales y sus versiones vigentes.
+      </p>
+
+      <button onclick="window.open('https://www.sec.cl/','_blank')">
+        Consultar SEC
+      </button>
+    </div>
+  </section>
+
+  <!-- MOTORES -->
+  <section id="motores">
+    <h2>Automatización de motores y portones</h2>
+
+    <div class="card">
+      <h3>Biblioteca de motores</h3>
+
+      <p>
+        Identificación, consulta de documentación y asistencia
+        técnica para motores de portones automáticos.
+      </p>
+
+      <div id="contenidoMotores">
+        Cargando módulo de motores...
+      </div>
+    </div>
+  </section>
 
 </main>
 
@@ -445,6 +597,7 @@
 <script>
 "use strict";
 
+/* NAVEGACIÓN PRINCIPAL */
 function show(id) {
   const destino = document.getElementById(id);
 
@@ -460,261 +613,118 @@ function show(id) {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-function guardarProyecto() {
-  let p = {
-    nombre: document.getElementById("nombreProyecto").value,
-    cliente: document.getElementById("cliente").value,
-    ubicacion: document.getElementById("ubicacion").value,
-    tipo: document.getElementById("tipoProyecto").value,
-    descripcion: document.getElementById("descripcion").value
-  };
+/* CARGA SECUENCIAL DE MÓDULOS */
+const modulosElectricPro = [
+  {
+    nombre: "Cálculos",
+    archivos: ["./calculos.js", "./calculos.js."]
+  },
+  {
+    nombre: "Módulos",
+    archivos: ["./modulos.js", "./modulos.js."]
+  },
+  {
+    nombre: "Circuitos",
+    archivos: ["./circuitos.js", "./circuitos.js."]
+  },
+  {
+    nombre: "Tableros",
+    archivos: ["./tableros.js", "./tableros.js."]
+  },
+  {
+    nombre: "Materiales",
+    archivos: ["./materiales.js", "./materiales.js."]
+  },
+  {
+    nombre: "Proyectos",
+    archivos: ["./proyectos.js", "./proyectos.js."]
+  },
+  {
+    nombre: "Automatismos",
+    archivos: ["./automatismos.js", "./automatismos.js."]
+  },
+  {
+    nombre: "Motores",
+    archivos: ["./motores.js", "./motores.js."]
+  },
+  {
+    nombre: "Exportación",
+    archivos: ["./exportar.js", "./exportar.js."]
+  },
+  {
+    nombre: "Aplicación",
+    archivos: ["./app.js", "./app.js."]
+  }
+];
 
-  if (!p.nombre) {
-    alert("Escribe el nombre del proyecto");
-    return;
+function cargarArchivo(archivos, indice = 0) {
+  return new Promise((resolve, reject) => {
+    if (indice >= archivos.length) {
+      reject(new Error("No se encontró: " + archivos.join(" / ")));
+      return;
+    }
+
+    const script = document.createElement("script");
+    script.src = archivos[indice];
+    script.async = false;
+
+    script.onload = () => resolve(script.src);
+
+    script.onerror = () => {
+      script.remove();
+      cargarArchivo(archivos, indice + 1)
+        .then(resolve)
+        .catch(reject);
+    };
+
+    document.body.appendChild(script);
+  });
+}
+
+async function iniciarModulosElectricPro() {
+  const errores = [];
+
+  for (const modulo of modulosElectricPro) {
+    try {
+      const archivo = await cargarArchivo(modulo.archivos);
+      console.info("Módulo cargado:", modulo.nombre, archivo);
+    } catch (error) {
+      errores.push(modulo.nombre);
+      console.error("Error cargando módulo:", modulo.nombre, error);
+    }
   }
 
-  let a = JSON.parse(localStorage.getItem("proyectos") || "[]");
-  a.push(p);
-  localStorage.setItem("proyectos", JSON.stringify(a));
-  mostrarProyectos();
-  alert("Proyecto guardado");
-}
-
-function mostrarProyectos() {
-  let a = JSON.parse(localStorage.getItem("proyectos") || "[]");
-
-  document.getElementById("listaProyectos").innerHTML =
-    a.length
-      ? a.map((p, i) => `
-        <div class="result">
-          <b>${escapeHTML(p.nombre)}</b><br>
-          ${escapeHTML(p.tipo)} · ${escapeHTML(p.cliente)}<br>
-          ${escapeHTML(p.ubicacion)}<br>
-          <button class="secondary" onclick="eliminarProyecto(${i})">Eliminar</button>
-        </div>
-      `).join("")
-      : "Todavía no hay proyectos guardados.";
-}
-
-function eliminarProyecto(i) {
-  let a = JSON.parse(localStorage.getItem("proyectos") || "[]");
-  a.splice(i, 1);
-  localStorage.setItem("proyectos", JSON.stringify(a));
-  mostrarProyectos();
-}
-
-function escapeHTML(s) {
-  return String(s || "").replace(/[&<>"']/g, c => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;"
-  }[c]));
-}
-
-function cambiarTension() {
-  document.getElementById("tension").value =
-    document.getElementById("sistemaCalculo").value === "mono" ? 220 : 380;
-}
-
-function calcular() {
-  let p = Number(document.getElementById("potencia").value);
-  let v = Number(document.getElementById("tension").value);
-  let fp = Number(document.getElementById("fp").value);
-  let r = Number(document.getElementById("rendimiento").value);
-  let tri = document.getElementById("sistemaCalculo").value === "tri";
-
-  if (p <= 0 || v <= 0 || fp <= 0 || fp > 1 || r <= 0 || r > 1) {
-    alert("Revisa los valores ingresados");
-    return;
-  }
-
-  let i = p / (tri ? Math.sqrt(3) * v * fp * r : v * fp * r);
-
-  document.getElementById("resultadoCalculo").innerHTML = `
-    <b>Corriente estimada: ${i.toFixed(2)} A</b><br>
-    Potencia: ${p} W<br>
-    Tensión: ${v} V<br>
-    Sistema: ${tri ? "Trifásico" : "Monofásico"}<br>
-    Factor de potencia: ${fp}<br>
-    Rendimiento: ${r}
-  `;
-}
-
-function generarTablero() {
-  let n = Math.max(1, Math.min(60,
-    Number(document.getElementById("numCircuitos").value) || 1
-  ));
-
-  let t = document.getElementById("tipoTablero").value;
-
-  document.getElementById("resultadoTablero").innerHTML =
-    "<b>" + escapeHTML(t) + "</b><br>" +
-    "Propuesta inicial de distribución:<br>" +
-    Array.from({ length: n }, (_, i) =>
-      `Circuito ${i + 1} — Protección y carga por definir`
-    ).join("<br>") +
-    "<br><br><small>La selección de protecciones, barras, envolvente y conductores requiere cálculo y verificación normativa.</small>";
-}
-
-let canvas = document.getElementById("lienzo");
-let ctx = canvas.getContext("2d");
-let drawing = false;
-let last = null;
-
-function fondo() {
-  ctx.fillStyle = "white";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.strokeStyle = "#e4e8ed";
-  ctx.lineWidth = 1;
-
-  for (let x = 0; x < 900; x += 25) {
-    ctx.beginPath();
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, 520);
-    ctx.stroke();
-  }
-
-  for (let y = 0; y < 520; y += 25) {
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(900, y);
-    ctx.stroke();
-  }
-}
-
-fondo();
-
-function pos(e) {
-  let r = canvas.getBoundingClientRect();
-  return {
-    x: (e.clientX - r.left) * canvas.width / r.width,
-    y: (e.clientY - r.top) * canvas.height / r.height
-  };
-}
-
-canvas.addEventListener("pointerdown", e => {
-  drawing = true;
-  last = pos(e);
-  canvas.setPointerCapture(e.pointerId);
-
-  if (document.getElementById("herramienta").value === "punto") {
-    ctx.fillStyle = "#111";
-    ctx.beginPath();
-    ctx.arc(last.x, last.y, 6, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  if (document.getElementById("herramienta").value === "texto") {
-    ctx.fillStyle = "#111";
-    ctx.font = "18px Arial";
-    ctx.fillText(
-      document.getElementById("textoPlano").value || "Elemento",
-      last.x,
-      last.y
+  if (errores.length) {
+    console.error(
+      "Módulos pendientes de carga:",
+      errores.join(", ")
     );
   }
-});
 
-canvas.addEventListener("pointermove", e => {
-  if (!drawing) return;
-
-  let p = pos(e);
-
-  if (document.getElementById("herramienta").value === "linea") {
-    ctx.strokeStyle = "#111";
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(last.x, last.y);
-    ctx.lineTo(p.x, p.y);
-    ctx.stroke();
-    last = p;
-  }
-});
-
-canvas.addEventListener("pointerup", () => drawing = false);
-canvas.addEventListener("pointercancel", () => drawing = false);
-
-function limpiarPlano() {
-  fondo();
+  document.dispatchEvent(
+    new CustomEvent("electricpro:modulos-listos", {
+      detail: { errores }
+    })
+  );
 }
 
-function descargarPlano() {
-  let a = document.createElement("a");
-  a.download = (document.getElementById("nombrePlano").value || "plano") + ".png";
-  a.href = canvas.toDataURL("image/png");
-  a.click();
-}
-
-function cargarImagen(e) {
-  let f = e.target.files[0];
-  if (!f) return;
-
-  let u = URL.createObjectURL(f);
-  document.getElementById("vistaImagen").innerHTML = "";
-
-  let im = document.createElement("img");
-  im.src = u;
-  im.alt = "Plano de referencia";
-  document.getElementById("vistaImagen").appendChild(im);
-}
-
-function agregarMaterial() {
-  let n = document.getElementById("materialNombre").value;
-  let c = Number(document.getElementById("materialCantidad").value);
-
-  if (!n || c <= 0) {
-    alert("Completa el material y la cantidad");
-    return;
-  }
-
-  let a = JSON.parse(localStorage.getItem("materiales") || "[]");
-
-  a.push({
-    n,
-    d: document.getElementById("materialDetalle").value,
-    c,
-    u: document.getElementById("materialUnidad").value
-  });
-
-  localStorage.setItem("materiales", JSON.stringify(a));
-  mostrarMateriales();
-}
-
-function mostrarMateriales() {
-  let a = JSON.parse(localStorage.getItem("materiales") || "[]");
-
-  document.getElementById("tablaMateriales").innerHTML =
-    "<table><tr><th>Material</th><th>Detalle</th><th>Cantidad</th><th>Unidad</th></tr>" +
-    a.map(x => `
-      <tr>
-        <td>${escapeHTML(x.n)}</td>
-        <td>${escapeHTML(x.d)}</td>
-        <td>${x.c}</td>
-        <td>${escapeHTML(x.u)}</td>
-      </tr>
-    `).join("") +
-    "</table>";
-}
-
-mostrarProyectos();
-mostrarMateriales();
-</script>
-
-<script>
+/* INSTALACIÓN PWA */
 let instalacionPendiente = null;
 
 window.addEventListener("beforeinstallprompt", evento => {
   evento.preventDefault();
   instalacionPendiente = evento;
 
+  if (document.getElementById("botonInstalar")) return;
+
   const boton = document.createElement("button");
-  boton.textContent = "📲 Instalar ElectroPro RIC";
+  boton.id = "botonInstalar";
+  boton.textContent = "📲 Instalar Camilo ElectricPro RIC";
 
   boton.style.cssText =
-    "position:fixed;bottom:15px;right:15px;z-index:9999;padding:15px;background:#1677e8;color:white;border:0;border-radius:12px;font-weight:bold";
+    "position:fixed;bottom:15px;right:15px;z-index:9999;" +
+    "padding:15px;background:#1677e8;color:white;" +
+    "border:0;border-radius:12px;font-weight:bold";
 
   boton.onclick = async () => {
     if (!instalacionPendiente) return;
@@ -728,32 +738,31 @@ window.addEventListener("beforeinstallprompt", evento => {
 
   document.body.appendChild(boton);
 });
-</script>
 
-<script>
+/* SERVICE WORKER */
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("./service-worker.js")
       .then(registration => {
-        console.log("Service Worker registrado:", registration.scope);
+        console.info(
+          "Service Worker registrado:",
+          registration.scope
+        );
       })
       .catch(error => {
-        console.error("Error al registrar Service Worker:", error);
+        console.error(
+          "Error al registrar Service Worker:",
+          error
+        );
       });
   });
 }
-</script>
 
-<script src="./cálculos.js"></script>
-<script src="./módulos.js"></script>
-<script src="./circuitos.js"></script>
-<script src="./tableros.js"></script>
-<script src="./materiales.js"></script>
-<script src="./proyectos.js"></script>
-<script src="./automatismos.js"></script>
-<script src="./motores.js"></script>
-<script src="./exportar.js"></script>
-<script src="./app.js"></script>
+/* INICIO */
+document.addEventListener("DOMContentLoaded", () => {
+  iniciarModulosElectricPro();
+});
+</script>
 
 </body>
 </html>
