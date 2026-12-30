@@ -32,29 +32,84 @@
       : defecto;
   }
 
+  let almacenamientoListo = false;
+
   function cargarDatos() {
+    let valor;
+
     try {
-      const datos = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-
-      if (!Array.isArray(datos)) return [];
-
-      return datos.map(circuito => ({
-        ...circuito,
-        id: circuito.id || generarId(),
-        proyectoId: circuito.proyectoId || null,
-        tableroId: circuito.tableroId || null,
-        puntos: Array.isArray(circuito.puntos)
-          ? circuito.puntos.map(punto => ({
-              ...punto,
-              id: punto.id || generarId()
-            }))
-          : []
-      }));
-
+      valor = localStorage.getItem(STORAGE_KEY);
     } catch (error) {
-      console.error("Error al cargar circuitos:", error);
+      console.error("Error leyendo circuitos:", error);
+      alert(
+        "No se pudieron leer los circuitos guardados. " +
+        "Por seguridad, los guardados quedarán bloqueados para " +
+        "evitar sobrescribir información existente."
+      );
       return [];
     }
+
+    if (valor === null) {
+      almacenamientoListo = true;
+      return [];
+    }
+
+    let datos;
+
+    try {
+      datos = JSON.parse(valor);
+    } catch (error) {
+      console.error("Datos de circuitos dañados:", error);
+      alert(
+        "Los datos guardados de circuitos están dañados o no se " +
+        "pueden interpretar. No se modificaron y los guardados " +
+        "quedarán bloqueados para proteger la información."
+      );
+      return [];
+    }
+
+    if (!Array.isArray(datos)) {
+      console.error("El almacenamiento de circuitos no contiene una lista.");
+      alert(
+        "El formato de los circuitos guardados no es válido. " +
+        "No se modificaron los datos y se bloquearon los guardados."
+      );
+      return [];
+    }
+
+    const registrosValidos = datos.every(circuito =>
+      circuito &&
+      typeof circuito === "object" &&
+      !Array.isArray(circuito) &&
+      (circuito.puntos === undefined || Array.isArray(circuito.puntos)) &&
+      (!Array.isArray(circuito.puntos) || circuito.puntos.every(punto =>
+        punto && typeof punto === "object" && !Array.isArray(punto)
+      ))
+    );
+
+    if (!registrosValidos) {
+      console.error("Hay circuitos o puntos con formato no válido.");
+      alert(
+        "Uno o más circuitos guardados tienen un formato no válido. " +
+        "No se modificaron los datos y se bloquearon los guardados."
+      );
+      return [];
+    }
+
+    almacenamientoListo = true;
+
+    return datos.map(circuito => ({
+      ...circuito,
+      id: circuito.id || generarId(),
+      proyectoId: circuito.proyectoId || null,
+      tableroId: circuito.tableroId || null,
+      puntos: Array.isArray(circuito.puntos)
+        ? circuito.puntos.map(punto => ({
+            ...punto,
+            id: punto.id || generarId()
+          }))
+        : []
+    }));
   }
 
   function copiarProfundo(datos) {
@@ -67,6 +122,14 @@
     proyectos: cargarDatos(),
 
     guardar() {
+      if (!almacenamientoListo) {
+        console.error(
+          "Guardado bloqueado: el almacenamiento de circuitos " +
+          "no se pudo validar al iniciar."
+        );
+        return false;
+      }
+
       try {
         localStorage.setItem(
           STORAGE_KEY,
