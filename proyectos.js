@@ -14,6 +14,7 @@
 
   let proyectos = [];
   let proyectoActivo = null;
+  let almacenamientoListo = false;
   let iniciado = false;
 
   function generarId() {
@@ -61,6 +62,14 @@
   }
 
   function guardarDatos() {
+    if (!almacenamientoListo) {
+      console.error(
+        "Guardado bloqueado: el almacenamiento de proyectos " +
+        "no se pudo validar al iniciar."
+      );
+      return false;
+    }
+
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
         version: VERSION,
@@ -83,24 +92,81 @@
   }
 
   function cargarDatos() {
+    let valor;
+
     try {
-      const datos = JSON.parse(
-        localStorage.getItem(STORAGE_KEY) || "null"
-      );
-
-      if (Array.isArray(datos)) {
-        proyectos = datos.map(normalizarProyecto);
-
-      } else if (datos && Array.isArray(datos.proyectos)) {
-        proyectos = datos.proyectos.map(normalizarProyecto);
-        proyectoActivo = datos.proyectoActivo || null;
-      }
-
+      valor = localStorage.getItem(STORAGE_KEY);
     } catch (error) {
-      console.error("Error cargando proyectos:", error);
+      console.error("Error leyendo proyectos:", error);
+      almacenamientoListo = false;
+      alert(
+        "No se pudieron leer los proyectos guardados. " +
+        "Por seguridad, el módulo bloqueará los guardados para " +
+        "evitar sobrescribir información existente."
+      );
+      return false;
+    }
+
+    if (valor === null) {
       proyectos = [];
       proyectoActivo = null;
+      almacenamientoListo = true;
+      return guardarDatos();
     }
+
+    let datos;
+
+    try {
+      datos = JSON.parse(valor);
+    } catch (error) {
+      console.error("Datos de proyectos dañados:", error);
+      almacenamientoListo = false;
+      alert(
+        "Los datos guardados de proyectos están dañados o no se " +
+        "pueden interpretar. No se modificaron. Los guardados " +
+        "quedarán bloqueados para proteger la información."
+      );
+      return false;
+    }
+
+    let registros;
+
+    if (Array.isArray(datos)) {
+      registros = datos;
+    } else if (
+      datos &&
+      typeof datos === "object" &&
+      !Array.isArray(datos) &&
+      Array.isArray(datos.proyectos)
+    ) {
+      registros = datos.proyectos;
+      proyectoActivo = datos.proyectoActivo || null;
+    } else {
+      almacenamientoListo = false;
+      console.error("Formato de almacenamiento de proyectos no válido.");
+      alert(
+        "El formato de los proyectos guardados no es válido. " +
+        "No se modificaron los datos y se bloquearon los guardados."
+      );
+      return false;
+    }
+
+    if (!registros.every(proyecto =>
+      proyecto &&
+      typeof proyecto === "object" &&
+      !Array.isArray(proyecto)
+    )) {
+      almacenamientoListo = false;
+      console.error("Hay registros de proyectos con formato no válido.");
+      alert(
+        "Uno o más proyectos guardados tienen un formato no válido. " +
+        "No se modificaron los datos y se bloquearon los guardados."
+      );
+      return false;
+    }
+
+    proyectos = registros.map(normalizarProyecto);
+    almacenamientoListo = true;
 
     if (!proyectos.some(p => p.id === proyectoActivo)) {
       proyectoActivo = proyectos.length
@@ -108,7 +174,7 @@
         : null;
     }
 
-    guardarDatos();
+    return guardarDatos();
   }
 
   function obtenerProyecto(id) {
