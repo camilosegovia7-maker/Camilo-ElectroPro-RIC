@@ -72,10 +72,12 @@ jobs:
       - name: Preparar archivos web
         run: |
           mkdir -p www
-          cp index.html styles.css manifest.json www/
+          cp index.html styles.css manifest.json icon.svg www/
           cp ./*.js www/
           test -f www/index.html
           test -f www/tableros.js
+          test -f www/icon.svg
+          node -e "const m = JSON.parse(require('fs').readFileSync('www/manifest.json', 'utf8')); for (const icon of m.icons || []) { if (!require('fs').existsSync('www/' + icon.src.replace(/^\.\//, ''))) throw new Error('Icono PWA no copiado: ' + icon.src); }"
 
       - name: Crear proyecto Android
         run: npx cap add android
