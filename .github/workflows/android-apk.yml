@@ -46,6 +46,11 @@ jobs:
       - name: Instalar dependencias
         run: npm install
 
+      - name: Informar vulnerabilidades de dependencias
+        run: |
+          npm audit --json > /tmp/npm-audit.json || true
+          node -e 'const r = JSON.parse(require("fs").readFileSync("/tmp/npm-audit.json", "utf8")); const p = Object.entries(r.vulnerabilities || {}).map(([name, v]) => ({name, severity: v.severity, range: v.range, fixAvailable: v.fixAvailable})); console.log(JSON.stringify({metadata: r.metadata && r.metadata.vulnerabilities, packages: p}, null, 2));'
+
       - name: Ejecutar pruebas unitarias
         run: npm test
 
