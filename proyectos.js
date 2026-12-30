@@ -436,15 +436,22 @@
     const proyecto = obtenerProyecto(proyectoId);
     if (!proyecto) return false;
 
-    proyecto.tablerosIds = proyecto.tablerosIds.filter(
-      id => id !== tableroId
-    );
+    const idsAnteriores = [...proyecto.tablerosIds];
+    const fechaAnterior = proyecto.fechaActualizacion;
+    const nuevosIds = idsAnteriores.filter(id => id !== tableroId);
 
+    if (nuevosIds.length === idsAnteriores.length) return true;
+
+    proyecto.tablerosIds = nuevosIds;
     proyecto.fechaActualizacion = new Date().toISOString();
 
-    guardarDatos();
-    renderizar();
+    if (!guardarDatos()) {
+      proyecto.tablerosIds = idsAnteriores;
+      proyecto.fechaActualizacion = fechaAnterior;
+      return false;
+    }
 
+    renderizar();
     return true;
   }
 
@@ -480,14 +487,22 @@
     const proyecto = obtenerProyecto(proyectoId);
     if (!proyecto) return false;
 
-    proyecto.listasMaterialesIds =
-      proyecto.listasMaterialesIds.filter(id => id !== listaId);
+    const idsAnteriores = [...proyecto.listasMaterialesIds];
+    const fechaAnterior = proyecto.fechaActualizacion;
+    const nuevosIds = idsAnteriores.filter(id => id !== listaId);
 
+    if (nuevosIds.length === idsAnteriores.length) return true;
+
+    proyecto.listasMaterialesIds = nuevosIds;
     proyecto.fechaActualizacion = new Date().toISOString();
 
-    guardarDatos();
-    renderizar();
+    if (!guardarDatos()) {
+      proyecto.listasMaterialesIds = idsAnteriores;
+      proyecto.fechaActualizacion = fechaAnterior;
+      return false;
+    }
 
+    renderizar();
     return true;
   }
 
