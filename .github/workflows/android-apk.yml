@@ -54,6 +54,9 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      - name: Verificar instalación reproducible desde lockfile
+        run: npm ci
+
       - name: Informar vulnerabilidades de dependencias
         run: |
           npm audit --json > /tmp/npm-audit.json || true
