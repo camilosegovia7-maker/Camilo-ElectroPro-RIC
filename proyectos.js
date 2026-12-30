@@ -4,19 +4,20 @@
 /* =========================================================
    CAMILO ELECTRICPRO RIC
    GESTION Y ADMINISTRACION DE PROYECTOS
-   VERSION 5.0.0
+   VERSION 5.1.0
    ========================================================= */
 
 (function () {
 
-  const VERSION = "5.0.0";
+  const VERSION = "5.1.0";
   const STORAGE_KEY = "electricpro_proyectos";
 
   let proyectos = [];
   let proyectoActivo = null;
+  let iniciado = false;
 
   function generarId() {
-    return (window.crypto && crypto.randomUUID)
+    return window.crypto && crypto.randomUUID
       ? crypto.randomUUID()
       : "proyecto-" + Date.now() + "-" +
         Math.random().toString(16).slice(2);
@@ -34,6 +35,31 @@
     });
   }
 
+  function normalizarProyecto(proyecto) {
+    return {
+      ...proyecto,
+      id: proyecto.id || generarId(),
+      nombre: proyecto.nombre || "Proyecto sin nombre",
+      cliente: proyecto.cliente || "",
+      ubicacion: proyecto.ubicacion || "",
+      tipo: proyecto.tipo || "Residencial",
+      descripcion: proyecto.descripcion || "",
+      estado: proyecto.estado || "En desarrollo",
+      fechaCreacion: proyecto.fechaCreacion ||
+        new Date().toISOString(),
+      fechaActualizacion: proyecto.fechaActualizacion ||
+        new Date().toISOString(),
+
+      tablerosIds: Array.isArray(proyecto.tablerosIds)
+        ? proyecto.tablerosIds
+        : [],
+
+      listasMaterialesIds: Array.isArray(proyecto.listasMaterialesIds)
+        ? proyecto.listasMaterialesIds
+        : []
+    };
+  }
+
   function guardarDatos() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
@@ -41,32 +67,48 @@
         proyectoActivo,
         proyectos
       }));
+
       return true;
+
     } catch (error) {
       console.error("Error guardando proyectos:", error);
-      alert("No se pudieron guardar los proyectos. Revisa el almacenamiento disponible.");
+
+      alert(
+        "No se pudieron guardar los proyectos. " +
+        "Revisa el almacenamiento disponible."
+      );
+
       return false;
     }
   }
 
   function cargarDatos() {
     try {
-      const datos = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      const datos = JSON.parse(
+        localStorage.getItem(STORAGE_KEY) || "null"
+      );
 
       if (Array.isArray(datos)) {
-        proyectos = datos;
+        proyectos = datos.map(normalizarProyecto);
+
       } else if (datos && Array.isArray(datos.proyectos)) {
-        proyectos = datos.proyectos;
+        proyectos = datos.proyectos.map(normalizarProyecto);
         proyectoActivo = datos.proyectoActivo || null;
       }
+
     } catch (error) {
       console.error("Error cargando proyectos:", error);
       proyectos = [];
+      proyectoActivo = null;
     }
 
     if (!proyectos.some(p => p.id === proyectoActivo)) {
-      proyectoActivo = proyectos.length ? proyectos[0].id : null;
+      proyectoActivo = proyectos.length
+        ? proyectos[0].id
+        : null;
     }
+
+    guardarDatos();
   }
 
   function obtenerProyecto(id) {
@@ -89,7 +131,7 @@
 
     const ahora = new Date().toISOString();
 
-    const proyecto = {
+    const proyecto = normalizarProyecto({
       id: generarId(),
       nombre,
       cliente: String(datos.cliente || "").trim(),
@@ -98,19 +140,24 @@
       descripcion: String(datos.descripcion || "").trim(),
       estado: "En desarrollo",
       fechaCreacion: ahora,
-      fechaActualizacion: ahora
-    };
+      fechaActualizacion: ahora,
+      tablerosIds: [],
+      listasMaterialesIds: []
+    });
 
     proyectos.push(proyecto);
+    const anterior = proyectoActivo;
     proyectoActivo = proyecto.id;
 
     if (!guardarDatos()) {
       proyectos = proyectos.filter(p => p.id !== proyecto.id);
-      proyectoActivo = proyectos.length ? proyectos[0].id : null;
+      proyectoActivo = anterior;
       return null;
     }
 
+    cargarEnFormulario(proyecto);
     renderizar();
+
     return proyecto;
   }
 
@@ -134,9 +181,7 @@
       descripcion: campoDescripcion ? campoDescripcion.value : ""
     };
 
-    const nombre = String(datos.nombre || "").trim();
-
-    if (!nombre) {
+    if (!String(datos.nombre || "").trim()) {
       alert("Ingresa el nombre del proyecto.");
       campoNombre.focus();
       return false;
@@ -144,13 +189,20 @@
 
     const activo = obtenerActivo();
 
-    if (activo && activo.id === proyectoActivo) {
+    if (activo) {
       const confirmar = confirm(
-        "¿Deseas actualizar el proyecto seleccionado?"
+        "¿Deseas actualizar el proyecto seleccionado? " +
+        "Pulsa Cancelar para crear uno nuevo."
       );
 
       if (confirmar) {
-        return actualizar(activo.id, datos);
+        const resultado = actualizar(activo.id, datos);
+
+        if (resultado) {
+          alert("Proyecto actualizado correctamente.");
+        }
+
+        return resultado;
       }
     }
 
@@ -159,22 +211,27 @@
     if (nuevo) {
       alert("Proyecto guardado correctamente.");
       limpiarFormulario();
+      cargarEnFormulario(nuevo);
       return true;
     }
 
     return false;
   }
 
-  function actualizar(id, cambios) {
+  function actualizar(id, cambios = {}) {
     const proyecto = obtenerProyecto(id);
     if (!proyecto) return false;
 
+    const anterior = { ...proyecto };
+
     if (cambios.nombre !== undefined) {
       const nombre = String(cambios.nombre).trim();
+
       if (!nombre) {
         alert("El nombre del proyecto no puede estar vacío.");
         return false;
       }
+
       proyecto.nombre = nombre;
     }
 
@@ -200,7 +257,10 @@
 
     proyecto.fechaActualizacion = new Date().toISOString();
 
-    if (!guardarDatos()) return false;
+    if (!guardarDatos()) {
+      Object.assign(proyecto, anterior);
+      return false;
+    }
 
     renderizar();
     return true;
@@ -210,8 +270,14 @@
     const proyecto = obtenerProyecto(id);
     if (!proyecto) return false;
 
+    const anterior = proyectoActivo;
     proyectoActivo = id;
-    guardarDatos();
+
+    if (!guardarDatos()) {
+      proyectoActivo = anterior;
+      return false;
+    }
+
     cargarEnFormulario(proyecto);
     renderizar();
 
@@ -231,7 +297,10 @@
 
     Object.keys(campos).forEach(id => {
       const elemento = document.getElementById(id);
-      if (elemento) elemento.value = campos[id] || "";
+
+      if (elemento) {
+        elemento.value = campos[id] || "";
+      }
     });
   }
 
@@ -247,7 +316,44 @@
     });
 
     const tipo = document.getElementById("tipoProyecto");
+
     if (tipo) tipo.selectedIndex = 0;
+  }
+
+  function duplicar(id) {
+    const original = obtenerProyecto(id || proyectoActivo);
+
+    if (!original) return false;
+
+    const copia = JSON.parse(JSON.stringify(original));
+
+    copia.id = generarId();
+    copia.nombre = original.nombre + " - Copia";
+    copia.fechaCreacion = new Date().toISOString();
+    copia.fechaActualizacion = new Date().toISOString();
+
+    /*
+      La copia comienza sin asociaciones para evitar
+      compartir accidentalmente tableros o presupuestos
+      con el proyecto original.
+    */
+
+    copia.tablerosIds = [];
+    copia.listasMaterialesIds = [];
+
+    proyectos.push(copia);
+    proyectoActivo = copia.id;
+
+    if (!guardarDatos()) {
+      proyectos = proyectos.filter(p => p.id !== copia.id);
+      proyectoActivo = original.id;
+      return false;
+    }
+
+    cargarEnFormulario(copia);
+    renderizar();
+
+    return copia;
   }
 
   function eliminar(id) {
@@ -256,18 +362,29 @@
 
     const confirmar = confirm(
       "¿Eliminar el proyecto '" + proyecto.nombre +
-      "'? Esta acción no se puede deshacer."
+      "'? Se eliminarán sus datos de administración, " +
+      "pero no los tableros ni las listas de materiales " +
+      "almacenados en sus módulos."
     );
 
     if (!confirmar) return false;
 
+    const anteriores = proyectos;
+    const activoAnterior = proyectoActivo;
+
     proyectos = proyectos.filter(p => p.id !== id);
 
     if (proyectoActivo === id) {
-      proyectoActivo = proyectos.length ? proyectos[0].id : null;
+      proyectoActivo = proyectos.length
+        ? proyectos[0].id
+        : null;
     }
 
-    if (!guardarDatos()) return false;
+    if (!guardarDatos()) {
+      proyectos = anteriores;
+      proyectoActivo = activoAnterior;
+      return false;
+    }
 
     if (proyectoActivo) {
       cargarEnFormulario(obtenerActivo());
@@ -281,6 +398,116 @@
 
   function cambiarEstado(id, estado) {
     return actualizar(id, { estado });
+  }
+
+  /* =========================================================
+     ASOCIACION DE TABLEROS Y MATERIALES
+     ========================================================= */
+
+  function vincularTablero(proyectoId, tableroId) {
+    const proyecto = obtenerProyecto(proyectoId);
+    const modulo = window.TablerosElectricPro;
+
+    if (!proyecto || !tableroId || !modulo) return false;
+
+    if (!modulo.buscar(tableroId)) {
+      alert("No se encontró el tablero.");
+      return false;
+    }
+
+    if (proyecto.tablerosIds.includes(tableroId)) {
+      return true;
+    }
+
+    proyecto.tablerosIds.push(tableroId);
+    proyecto.fechaActualizacion = new Date().toISOString();
+
+    if (!guardarDatos()) {
+      proyecto.tablerosIds =
+        proyecto.tablerosIds.filter(id => id !== tableroId);
+      return false;
+    }
+
+    renderizar();
+    return true;
+  }
+
+  function desvincularTablero(proyectoId, tableroId) {
+    const proyecto = obtenerProyecto(proyectoId);
+    if (!proyecto) return false;
+
+    proyecto.tablerosIds = proyecto.tablerosIds.filter(
+      id => id !== tableroId
+    );
+
+    proyecto.fechaActualizacion = new Date().toISOString();
+
+    guardarDatos();
+    renderizar();
+
+    return true;
+  }
+
+  function vincularListaMateriales(proyectoId, listaId) {
+    const proyecto = obtenerProyecto(proyectoId);
+    const modulo = window.MaterialesElectricPro;
+
+    if (!proyecto || !listaId || !modulo) return false;
+
+    if (!modulo.buscarLista(listaId)) {
+      alert("No se encontró la lista de materiales.");
+      return false;
+    }
+
+    if (proyecto.listasMaterialesIds.includes(listaId)) {
+      return true;
+    }
+
+    proyecto.listasMaterialesIds.push(listaId);
+    proyecto.fechaActualizacion = new Date().toISOString();
+
+    if (!guardarDatos()) {
+      proyecto.listasMaterialesIds =
+        proyecto.listasMaterialesIds.filter(id => id !== listaId);
+      return false;
+    }
+
+    renderizar();
+    return true;
+  }
+
+  function desvincularListaMateriales(proyectoId, listaId) {
+    const proyecto = obtenerProyecto(proyectoId);
+    if (!proyecto) return false;
+
+    proyecto.listasMaterialesIds =
+      proyecto.listasMaterialesIds.filter(id => id !== listaId);
+
+    proyecto.fechaActualizacion = new Date().toISOString();
+
+    guardarDatos();
+    renderizar();
+
+    return true;
+  }
+
+  function obtenerRecursos(id) {
+    const proyecto = obtenerProyecto(id || proyectoActivo);
+
+    if (!proyecto) return null;
+
+    const moduloTableros = window.TablerosElectricPro;
+    const moduloMateriales = window.MaterialesElectricPro;
+
+    return {
+      tableros: proyecto.tablerosIds.map(id =>
+        moduloTableros ? moduloTableros.buscar(id) : null
+      ).filter(Boolean),
+
+      listasMateriales: proyecto.listasMaterialesIds.map(id =>
+        moduloMateriales ? moduloMateriales.buscarLista(id) : null
+      ).filter(Boolean)
+    };
   }
 
   function listar() {
@@ -306,52 +533,14 @@
     });
   }
 
-  function renderizar() {
-    const contenedor = document.getElementById("listaProyectos");
-    if (!contenedor) return;
-
-    if (!proyectos.length) {
-      contenedor.innerHTML =
-        "<p>No hay proyectos registrados todavía.</p>";
-      return;
-    }
-
-    contenedor.innerHTML = proyectos.map(proyecto => `
-      <article class="proyecto-item"
-        style="border:1px solid #888;padding:12px;margin:10px 0;border-radius:8px;">
-
-        <h3>${escapar(proyecto.nombre)}</h3>
-
-        <p><strong>Cliente:</strong>
-          ${escapar(proyecto.cliente || "No indicado")}
-        </p>
-
-        <p><strong>Ubicación:</strong>
-          ${escapar(proyecto.ubicacion || "No indicada")}
-        </p>
-
-        <p><strong>Tipo:</strong> ${escapar(proyecto.tipo)}</p>
-
-        <p><strong>Estado:</strong> ${escapar(proyecto.estado)}</p>
-
-        <p>${escapar(proyecto.descripcion || "")}</p>
-
-        <button type="button"
-          onclick="ProyectosElectricPro.seleccionar('${escapar(proyecto.id)}')">
-          Abrir proyecto
-        </button>
-
-        <button type="button"
-          onclick="ProyectosElectricPro.eliminar('${escapar(proyecto.id)}')">
-          Eliminar
-        </button>
-
-      </article>
-    `).join("");
-  }
+  /* =========================================================
+     EXPORTACION E IMPORTACION
+     ========================================================= */
 
   function exportarJSON(id) {
-    const proyecto = id ? obtenerProyecto(id) : obtenerActivo();
+    const proyecto = id
+      ? obtenerProyecto(id)
+      : obtenerActivo();
 
     if (!proyecto) {
       alert("No hay un proyecto seleccionado.");
@@ -376,8 +565,12 @@
       try {
         const datos = JSON.parse(lector.result);
 
-        if (!datos || typeof datos !== "object" ||
-            Array.isArray(datos) || !datos.nombre) {
+        if (
+          !datos ||
+          typeof datos !== "object" ||
+          Array.isArray(datos) ||
+          !datos.nombre
+        ) {
           throw new Error("Formato de proyecto no válido.");
         }
 
@@ -390,8 +583,20 @@
         });
 
         if (proyecto) {
-          alert("Proyecto importado correctamente.");
+          proyecto.estado = datos.estado || "En desarrollo";
+
+          proyecto.tablerosIds = [];
+          proyecto.listasMaterialesIds = [];
+
+          guardarDatos();
+          renderizar();
+
+          alert(
+            "Proyecto importado. Las asociaciones de tableros " +
+            "y materiales deben vincularse nuevamente."
+          );
         }
+
       } catch (error) {
         alert("No se pudo importar: " + error.message);
       }
@@ -402,6 +607,7 @@
     };
 
     lector.readAsText(archivo);
+
     return true;
   }
 
@@ -414,23 +620,135 @@
     enlace.download = nombre;
     enlace.click();
 
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  /* =========================================================
+     RENDERIZACION
+     ========================================================= */
+
+  function renderizar() {
+    const contenedor = document.getElementById("listaProyectos");
+
+    if (!contenedor) return;
+
+    if (!proyectos.length) {
+      contenedor.innerHTML =
+        "<p>No hay proyectos registrados todavía.</p>";
+      return;
+    }
+
+    contenedor.innerHTML = proyectos.map(proyecto => `
+      <article class="proyecto-item"
+        style="border:1px solid #888;padding:12px;margin:10px 0;border-radius:8px;">
+
+        <h3>${escapar(proyecto.nombre)}</h3>
+
+        <p>
+          <strong>Cliente:</strong>
+          ${escapar(proyecto.cliente || "No indicado")}
+        </p>
+
+        <p>
+          <strong>Ubicación:</strong>
+          ${escapar(proyecto.ubicacion || "No indicada")}
+        </p>
+
+        <p><strong>Tipo:</strong> ${escapar(proyecto.tipo)}</p>
+
+        <p><strong>Estado:</strong> ${escapar(proyecto.estado)}</p>
+
+        <p>
+          <strong>Tableros asociados:</strong>
+          ${proyecto.tablerosIds.length}
+        </p>
+
+        <p>
+          <strong>Listas de materiales asociadas:</strong>
+          ${proyecto.listasMaterialesIds.length}
+        </p>
+
+        <p>${escapar(proyecto.descripcion || "")}</p>
+
+        <button type="button"
+          onclick="ProyectosElectricPro.seleccionar('${escapar(proyecto.id)}')">
+          Abrir proyecto
+        </button>
+
+        <button type="button"
+          onclick="ProyectosElectricPro.duplicar('${escapar(proyecto.id)}')">
+          Duplicar
+        </button>
+
+        <button type="button"
+          onclick="ProyectosElectricPro.exportarJSON('${escapar(proyecto.id)}')">
+          Exportar
+        </button>
+
+        <button type="button"
+          onclick="ProyectosElectricPro.eliminar('${escapar(proyecto.id)}')">
+          Eliminar
+        </button>
+
+      </article>
+    `).join("");
+  }
+
+  /* =========================================================
+     INICIALIZACION
+     ========================================================= */
+
+  function iniciar() {
+    if (iniciado) {
+      renderizar();
+      return true;
+    }
+
+    iniciado = true;
+
+    if (proyectoActivo) {
+      cargarEnFormulario(obtenerActivo());
+    }
+
+    renderizar();
+
+    console.log(
+      "Camilo ElectricPro RIC: módulo de proyectos iniciado. Versión " +
+      VERSION
+    );
+
+    return true;
   }
 
   cargarDatos();
 
   window.ProyectosElectricPro = {
     version: VERSION,
+
     crear,
     actualizar,
     seleccionar,
+    duplicar,
+
     obtenerProyecto,
     obtenerActivo,
+
     listar,
     buscar,
     eliminar,
     cambiarEstado,
+
+    vincularTablero,
+    desvincularTablero,
+
+    vincularListaMateriales,
+    desvincularListaMateriales,
+
+    obtenerRecursos,
+
     renderizar,
+    iniciar,
+
     exportarJSON,
     importarJSON,
     limpiarFormulario
@@ -442,9 +760,11 @@
   window.guardarProyecto = guardarProyecto;
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", renderizar);
+    document.addEventListener("DOMContentLoaded", iniciar, {
+      once: true
+    });
   } else {
-    renderizar();
+    iniciar();
   }
 
 })();
