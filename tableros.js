@@ -249,7 +249,10 @@
 
       tablero.fechaActualizacion = new Date().toISOString();
 
-      this.guardar();
+      if (!this.guardar()) {
+        Object.assign(tablero, estadoAnterior);
+        return false;
+      }
       return true;
     },
 
@@ -277,7 +280,10 @@
 
       tablero.fechaActualizacion = new Date().toISOString();
 
-      this.guardar();
+      if (!this.guardar()) {
+        Object.assign(tablero, anterior);
+        return false;
+      }
       return true;
     },
 
@@ -299,7 +305,10 @@
 
       tablero.fechaActualizacion = new Date().toISOString();
 
-      this.guardar();
+      if (!this.guardar()) {
+        Object.assign(tablero, estadoAnterior);
+        return false;
+      }
       return true;
     },
 
@@ -329,7 +338,11 @@
       tablero.dimensiones = dimensiones;
       tablero.fechaActualizacion = new Date().toISOString();
 
-      this.guardar();
+      if (!this.guardar()) {
+        tablero.dimensiones = dimensionesAnteriores;
+        tablero.fechaActualizacion = fechaAnterior;
+        return false;
+      }
       return true;
     },
 
