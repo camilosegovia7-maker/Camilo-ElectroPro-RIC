@@ -813,28 +813,27 @@
       if (!confirmar) return;
 
       const estadoAnterior = {};
+      const clavesAfectadas = CLAVES.filter(clave =>
+        Object.prototype.hasOwnProperty.call(datos, clave)
+      );
 
-      // La copia de seguridad debe completarse antes de modificar
-      // cualquier dato. Si una lectura falla, se aborta sin escribir.
+      // Solo se respaldan las secciones que se reemplazarán. La copia
+      // debe completarse antes de modificar cualquiera de ellas.
       try {
-        CLAVES.forEach(clave => {
+        clavesAfectadas.forEach(clave => {
           estadoAnterior[clave] = localStorage.getItem(clave);
         });
       } catch (error) {
         alert(
           "No se inició la restauración porque no fue posible " +
-          "leer de forma segura los datos actuales. No se modificó " +
-          "ninguna sección. " + error.message
+          "leer de forma segura todas las secciones afectadas. " +
+          "No se modificó ninguna sección. " + error.message
         );
         return;
       }
 
       try {
-        CLAVES.forEach(clave => {
-          if (!Object.prototype.hasOwnProperty.call(datos, clave)) {
-            return;
-          }
-
+        clavesAfectadas.forEach(clave => {
           if (datos[clave] === null) {
             localStorage.removeItem(clave);
           } else {
@@ -855,7 +854,7 @@
 
         // Recuperar cada clave de forma independiente: un fallo puntual
         // no debe impedir intentar recuperar las demás secciones.
-        CLAVES.forEach(clave => {
+        clavesAfectadas.forEach(clave => {
           try {
             const anterior = estadoAnterior[clave];
 
