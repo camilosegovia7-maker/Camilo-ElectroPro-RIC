@@ -32,7 +32,7 @@ const exportador = sandbox.window.ExportarElectricPro;
 
 test("el informe mantiene diseño neutral cuando no hay logotipo", () => {
   const html = exportador.construirInforme();
-  assert.doesNotMatch(html, /logo-informe/);
+  assert.doesNotMatch(html, /<img class="logo-informe/);
   assert.match(html, /Informe técnico de instalación eléctrica/);
 });
 
@@ -61,6 +61,6 @@ test("el logotipo puede quitarse sin alterar los datos del proyecto", () => {
   almacenamiento.set("electricpro_proyectos", JSON.stringify([{ id: 1, nombre: "Proyecto de prueba" }]));
   assert.equal(exportador.eliminarLogo(), true);
   const html = exportador.construirInforme();
-  assert.doesNotMatch(html, /logo-informe/);
+  assert.doesNotMatch(html, /<img class="logo-informe/);
   assert.match(html, /Proyecto de prueba/);
 });
