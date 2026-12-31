@@ -16,7 +16,7 @@
 :root {
   --bg:#101827;
   --panel:#1b293c;
-  --blue:#1677e8;
+  --blue:#d9a927;
   --gold:#f4b942;
   --white:#f4f7fb;
   --muted:#aab8ca;
@@ -57,7 +57,8 @@ nav {
   justify-content:center;
   gap:7px;
   padding:12px;
-  background:#121f31;
+  background:#111a22;
+  border-bottom:1px solid var(--line);
 }
 
 nav button {
@@ -105,13 +106,14 @@ button {
   border:0;
   border-radius:8px;
   padding:11px 14px;
-  background:var(--blue);
-  color:white;
+  background:var(--gold);
+  color:#101827;
   font-weight:bold;
   cursor:pointer;
 }
 
-button.secondary {background:#35465d;}
+button.secondary {background:#263746;color:var(--white);border:1px solid var(--line);}
+button.gold {background:#d9a927;color:#101827;}
 button.gold {background:#b77c12;}
 
 button:active {
@@ -149,11 +151,26 @@ h3 {margin-top:0;}
 }
 
 .module {
-  min-height:105px;
+  min-height:116px;
   text-align:left;
-  background:var(--panel);
-  border:1px solid var(--line);
+  background:linear-gradient(145deg,#202f3b,#17232d);
+  border:1px solid #52616a;
+  border-left:3px solid var(--gold);
+  border-radius:12px;
   padding:17px;
+  box-shadow:0 5px 14px rgba(0,0,0,.2);
+  transition:transform .18s ease,border-color .18s ease,background .18s ease;
+}
+
+.module:hover {
+  background:linear-gradient(145deg,#293b48,#1b2934);
+  border-color:var(--gold);
+  transform:translateY(-2px);
+}
+
+.module:focus-visible {
+  outline:2px solid var(--gold);
+  outline-offset:3px;
 }
 
 .module strong {
@@ -723,7 +740,7 @@ window.addEventListener("beforeinstallprompt", evento => {
   boton.style.cssText =
     "position:fixed;bottom:15px;right:15px;" +
     "z-index:9999;padding:15px;" +
-    "background:#1677e8;color:white;" +
+    "background:#d9a927;color:#101827;" +
     "border:0;border-radius:12px;font-weight:bold";
 
   boton.onclick = async () => {
