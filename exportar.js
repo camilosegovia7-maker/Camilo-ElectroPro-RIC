@@ -193,7 +193,7 @@
 
   function htmlLogoInforme() {
     const identidad = leerIdentidad();
-    if (!identidad.logo || !/^data:image\\/(png|jpeg);base64,[a-z0-9+/=]+$/i.test(identidad.logo)) {
+    if (!identidad.logo || !/^data:image\/(png|jpeg);base64,[a-z0-9+/=]+$/i.test(identidad.logo)) {
       return "";
     }
     return '<img class="logo-informe ' + escapar(identidad.posicion) +
