@@ -7,7 +7,7 @@
    VERSION 5.2.2
    ========================================================= */
 
-const CACHE_NAME = "camilo-electricpro-ric-v504";
+const CACHE_NAME = "camilo-electricpro-ric-v522";
 
 const ARCHIVOS = [
   "./",
