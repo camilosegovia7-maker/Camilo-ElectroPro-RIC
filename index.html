@@ -291,6 +291,24 @@ footer {
 <h2>Panel principal</h2>
 
 <div class="card">
+<h3>Identidad de los informes</h3>
+<p>Agrega tu logotipo a los informes técnicos y selecciona su ubicación.</p>
+<label for="archivoLogoInforme">Logotipo (PNG o JPG/JPEG, máximo 2 MB)</label>
+<input type="file" id="archivoLogoInforme" accept="image/png,image/jpeg">
+<label for="posicionLogoInforme">Ubicación del logotipo</label>
+<select id="posicionLogoInforme">
+  <option value="arriba">Arriba</option>
+  <option value="abajo">Abajo</option>
+  <option value="izquierda">Izquierda</option>
+  <option value="derecha">Derecha</option>
+  <option value="marca-agua">Marca de agua centrada</option>
+</select>
+<button type="button" id="quitarLogoInforme" class="secondary">Quitar logotipo</button>
+<p id="estadoLogoInforme" class="muted" aria-live="polite">Sin logotipo; el informe se mantiene neutral.</p>
+<p class="muted">Por ahora, esta configuración se guarda localmente en este dispositivo y navegador; todavía no existe sincronización ni cuenta individual.</p>
+</div>
+
+<div class="card">
 <h3>Bienvenido a Camilo ElectricPro RIC</h3>
 Diseña, calcula, documenta y organiza tus proyectos eléctricos desde tu dispositivo.
 <p class="muted">
