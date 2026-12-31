@@ -276,7 +276,7 @@
     const numero = Number(selector.value);
     const pliego = RIC.find(item => item.numero === numero);
 
-    if (!pliego || !/^https:\/\/www\\.sec\\.cl\//.test(pliego.url)) {
+    if (!pliego || !pliego.url.startsWith("https://www.sec.cl/")) {
       if (estado) estado.textContent = "No se encontró un documento oficial válido para el pliego seleccionado.";
       return false;
     }
