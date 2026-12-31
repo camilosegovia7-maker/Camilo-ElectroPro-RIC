@@ -430,22 +430,44 @@
       return "<p>No hay materiales registrados o vinculados al proyecto.</p>";
     }
 
-    const filas = materiales.map(material => {
-      const cantidad = Number(material.cantidad) || 0;
-      const precio = Number(material.precio) || 0;
+    const grupos = new Map();
+    materiales.forEach(material => {
+      const nombreLista = material.nombreLista || "Lista actual";
+      if (!grupos.has(nombreLista)) grupos.set(nombreLista, []);
+      grupos.get(nombreLista).push(material);
+    });
 
-      return `
-        <tr>
-          <td>${escapar(material.nombre || "")}</td>
-          <td>${escapar(material.detalle || "")}</td>
-          <td>${escapar(material.nombreLista || "")}</td>
-          <td>${escapar(cantidad)}</td>
-          <td>${escapar(material.unidad || "")}</td>
-          <td>${moneda(precio)}</td>
-          <td>${moneda(cantidad * precio)}</td>
-        </tr>
-      `;
-    }).join("");
+    const filas = [];
+    grupos.forEach((items, nombreLista) => {
+      let subtotalLista = 0;
+      items.forEach(material => {
+        const cantidad = Number(material.cantidad) || 0;
+        const precio = Number(material.precio) || 0;
+        const subtotal = cantidad * precio;
+        subtotalLista += subtotal;
+
+        filas.push(`
+          <tr>
+            <td>${escapar(material.nombre || "")}</td>
+            <td>${escapar(material.detalle || "")}</td>
+            <td>${escapar(nombreLista)}</td>
+            <td>${escapar(cantidad)}</td>
+            <td>${escapar(material.unidad || "")}</td>
+            <td>${moneda(precio)}</td>
+            <td>${moneda(subtotal)}</td>
+          </tr>
+        `);
+      });
+
+      if (grupos.size > 1) {
+        filas.push(`
+          <tr class="subtotal-lista">
+            <th colspan="6">Subtotal — ${escapar(nombreLista)}</th>
+            <th>${moneda(subtotalLista)}</th>
+          </tr>
+        `);
+      }
+    });
 
     return `
       <table>
