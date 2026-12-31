@@ -329,6 +329,11 @@
 
     iniciarModulos();
 
+    if (window.ExportarElectricPro &&
+        typeof window.ExportarElectricPro.inicializarConfiguracionInforme === "function") {
+      window.ExportarElectricPro.inicializarConfiguracionInforme();
+    }
+
     restaurarSeccion();
 
     const almacenamiento = comprobarAlmacenamiento();
