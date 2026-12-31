@@ -561,7 +561,10 @@ para documentar y redibujar el plano.
 <input id="materialDetalle" placeholder="Ej. Sección y tipo">
 
 <label for="materialCantidad">Cantidad</label>
-<input type="number" id="materialCantidad" value="1">
+<input type="number" id="materialCantidad" value="1" min="0.01" step="any">
+
+<label for="materialPrecio">Precio unitario (CLP)</label>
+<input type="number" id="materialPrecio" value="0" min="0" step="1" inputmode="numeric">
 
 <label for="materialUnidad">Unidad</label>
 <select id="materialUnidad">
