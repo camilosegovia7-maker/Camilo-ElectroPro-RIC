@@ -337,8 +337,9 @@
     const detalle = document.getElementById("materialDetalle");
     const cantidad = document.getElementById("materialCantidad");
     const unidad = document.getElementById("materialUnidad");
+    const precio = document.getElementById("materialPrecio");
 
-    if (!nombre || !cantidad) {
+    if (!nombre || !cantidad || !precio) {
       alert("No se encontraron los campos de materiales.");
       return false;
     }
@@ -348,13 +349,14 @@
       detalle: detalle ? detalle.value : "",
       cantidad: cantidad.value,
       unidad: unidad ? unidad.value : "unidad",
-      precio: 0
+      precio: precio.value
     });
 
     if (agregado) {
       nombre.value = "";
       if (detalle) detalle.value = "";
       cantidad.value = "";
+      precio.value = "0";
       nombre.focus();
     }
 
