@@ -70,3 +70,34 @@ test("el logotipo puede quitarse sin alterar los datos del proyecto", () => {
   assert.doesNotMatch(html, /<img class="logo-informe/);
   assert.match(html, /Proyecto de prueba/);
 });
+
+test("el informe muestra subtotales por lista y total general del proyecto", () => {
+  almacenamiento.set("electricpro_proyectos", JSON.stringify({
+    proyectos: [{
+      id: "p1",
+      nombre: "Proyecto con varias listas",
+      listasMaterialesIds: ["l1", "l2"]
+    }],
+    proyectoActivoId: "p1"
+  }));
+  almacenamiento.set("electricpro_materiales", JSON.stringify({
+    listas: [
+      {
+        id: "l1",
+        nombre: "Canalizaciones",
+        materiales: [{ nombre: "Tubería", cantidad: 2, precio: 1500, unidad: "m" }]
+      },
+      {
+        id: "l2",
+        nombre: "Conductores",
+        materiales: [{ nombre: "Cable", cantidad: 3, precio: 2000, unidad: "m" }]
+      }
+    ],
+    listaActiva: "l1"
+  }));
+
+  const html = exportador.construirInforme();
+  assert.match(html, /Subtotal — Canalizaciones/);
+  assert.match(html, /Subtotal — Conductores/);
+  assert.match(html, /Total de materiales:[\\s\\S]*\\$\\s?9\\.000/);
+});
