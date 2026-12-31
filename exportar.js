@@ -688,6 +688,15 @@
       margin: 12mm;
     }
 
+    /* Mantener espacio reservado para los logotipos laterales al imprimir.
+       La regla general de body en impresión no debe anular estos márgenes. */
+    body:has(.logo-informe.izquierda) {
+      margin-left: 38mm;
+    }
+    body:has(.logo-informe.derecha) {
+      margin-right: 38mm;
+    }
+
     .acciones {
       display: none;
     }
