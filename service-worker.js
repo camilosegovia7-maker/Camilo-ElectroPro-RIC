@@ -4,10 +4,10 @@
 /* =========================================================
    CAMILO ELECTRICPRO RIC
    SERVICE WORKER
-   VERSION 5.2.0
+   VERSION 5.2.1
    ========================================================= */
 
-const CACHE_NAME = "camilo-electricpro-ric-v502";
+const CACHE_NAME = "camilo-electricpro-ric-v503";
 
 const ARCHIVOS = [
   "./",
