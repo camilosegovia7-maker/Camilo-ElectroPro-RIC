@@ -632,7 +632,17 @@
     pointer-events: none;
   }
   .logo-informe.arriba {
-    top: 8mm; left: 50%; transform: translateX(-50%);
+    position: relative;
+    display: block;
+    top: auto; left: auto;
+    transform: none;
+    margin: 0 auto 16px;
+  }
+  body:has(.logo-informe.izquierda) {
+    margin-left: 38mm;
+  }
+  body:has(.logo-informe.derecha) {
+    margin-right: 38mm;
   }
   .logo-informe.abajo {
     bottom: 8mm; left: 50%; transform: translateX(-50%);
