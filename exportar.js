@@ -607,7 +607,6 @@
 </section>
 
 <footer>
-  <p>Camilo ElectricPro RIC — Versión ${VERSION}</p>
   <p>Documento generado: ${escapar(fecha)}</p>
 </footer>
 
