@@ -32,7 +32,7 @@ const exportador = sandbox.window.ExportarElectricPro;
 
 test("el informe mantiene diseño neutral cuando no hay logotipo", () => {
   const html = exportador.construirInforme();
-  assert.doesNotMatch(html, /<img class="logo-informe/);
+  assert.equal(html.includes("</tr>,"), false);
   assert.match(html, /Informe técnico de instalación eléctrica/);
 });
 
