@@ -55,7 +55,7 @@
     } catch (error) {
       throw new Error(
         "No se pudo acceder a la sección " + clave +
-        ". No se generó el respaldo para evitar omitir datos."
+        ". No se puede leer para evitar omitir datos."
       );
     }
 
@@ -66,7 +66,7 @@
     } catch (error) {
       throw new Error(
         "Los datos de la sección " + clave +
-        " no se pueden interpretar. No se generó el respaldo. " +
+        " no se pueden interpretar. " +
         "No modifiques ni borres esos datos antes de revisarlos."
       );
     }
