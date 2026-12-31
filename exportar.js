@@ -482,7 +482,7 @@
             <th>Subtotal</th>
           </tr>
         </thead>
-        <tbody>${filas}</tbody>
+        <tbody>${filas.join("")}</tbody>
       </table>
 
       <h3>Total de materiales:
@@ -643,6 +643,10 @@
 
   th {
     background: #e8edf4;
+  }
+
+  tr.subtotal-lista th {
+    background: #f2f2f2;
   }
 
   .logo-informe {
