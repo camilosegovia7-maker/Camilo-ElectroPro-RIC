@@ -13,7 +13,7 @@ test("registra el precio unitario al agregar un material y calcula su subtotal",
   );
   const almacen = new Map();
   const campos = {
-    materialNombre: { value: "Cable de cobre" },
+    materialNombre: { value: "Cable de cobre", focus() {} },
     materialDetalle: { value: "2,5 mm²" },
     materialCantidad: { value: "2" },
     materialUnidad: { value: "Metro" },
