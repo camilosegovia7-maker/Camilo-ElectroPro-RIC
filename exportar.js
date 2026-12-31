@@ -4,12 +4,12 @@
 /* =========================================================
    CAMILO ELECTRICPRO RIC
    EXPORTACION DE INFORMES Y RESPALDOS
-   VERSION 5.1.0
+   VERSION 5.2.0
    ========================================================= */
 
 (function () {
 
-  const VERSION = "5.1.0";
+  const VERSION = "5.2.0";
 
   const CLAVES = [
     "electricpro_proyectos",
@@ -556,11 +556,13 @@
   </button>
 </div>
 
-<h1>Camilo ElectricPro RIC</h1>
+<h1>Informe técnico de instalación eléctrica</h1>
 
-<h2>Informe técnico del proyecto</h2>
+<h2>Antecedentes del trabajo</h2>
 
+<p><strong>Cliente:</strong> ${escapar(proyecto && proyecto.cliente ? proyecto.cliente : "No indicado")}</p>
 <p><strong>Proyecto:</strong> ${escapar(nombre)}</p>
+<p><strong>Trabajo realizado / alcance:</strong> ${escapar(proyecto && proyecto.descripcion ? proyecto.descripcion : "No especificado")}</p>
 <p><strong>Fecha de emisión:</strong> ${escapar(fecha)}</p>
 
 <section>
