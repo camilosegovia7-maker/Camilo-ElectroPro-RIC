@@ -47,6 +47,31 @@
     }
   }
 
+  function leerAlmacenamientoParaRespaldo(clave) {
+    let valor;
+
+    try {
+      valor = localStorage.getItem(clave);
+    } catch (error) {
+      throw new Error(
+        "No se pudo acceder a la sección " + clave +
+        ". No se generó el respaldo para evitar omitir datos."
+      );
+    }
+
+    if (valor === null) return null;
+
+    try {
+      return JSON.parse(valor);
+    } catch (error) {
+      throw new Error(
+        "Los datos de la sección " + clave +
+        " no se pueden interpretar. No se generó el respaldo. " +
+        "No modifiques ni borres esos datos antes de revisarlos."
+      );
+    }
+  }
+
   function obtenerArray(datos, propiedades) {
     if (Array.isArray(datos)) return datos;
 
@@ -86,7 +111,7 @@
     const datos = {};
 
     CLAVES.forEach(clave => {
-      datos[clave] = leerAlmacenamiento(clave);
+      datos[clave] = leerAlmacenamientoParaRespaldo(clave);
     });
 
     datos.aplicacion = "Camilo ElectricPro RIC";
@@ -631,15 +656,31 @@
   }
 
   function exportarRespaldoJSON() {
-    const datos = obtenerDatos();
+    try {
+      const datos = obtenerDatos();
+      const contenido = JSON.stringify(datos, null, 2);
 
-    descargarArchivo(
-      JSON.stringify(datos, null, 2),
-      "respaldo-camilo-electricpro-ric.json",
-      "application/json"
-    );
+      if (!contenido || !JSON.parse(contenido)) {
+        throw new Error("No fue posible verificar el contenido del respaldo.");
+      }
 
-    return true;
+      descargarArchivo(
+        contenido,
+        "respaldo-camilo-electricpro-ric.json",
+        "application/json"
+      );
+
+      return true;
+
+    } catch (error) {
+      console.error("No se pudo generar el respaldo completo:", error);
+      alert(
+        "No se generó el respaldo. " +
+        error.message +
+        " Revisa la sección indicada y vuelve a intentarlo."
+      );
+      return false;
+    }
   }
 
   /* =====================================================
