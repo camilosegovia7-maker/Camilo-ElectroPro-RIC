@@ -100,4 +100,5 @@ test("el informe muestra subtotales por lista y total general del proyecto", () 
   assert.match(html, /Subtotal — Canalizaciones/);
   assert.match(html, /Subtotal — Conductores/);
   assert.match(html, /Total de materiales:[\s\S]*\$9\.000/);
+  assert.doesNotMatch(html, /<\\/tr>,/);
 });
