@@ -9,7 +9,7 @@
 
 (function () {
 
-  const VERSION = "5.2.0";
+  const VERSION = "5.2.1";
   const NOMBRE = "Camilo ElectricPro RIC";
   const STORAGE_KEY = "electricpro_seccion_activa";
 
@@ -104,6 +104,19 @@
     if (navegacionInstalada) return;
 
     navegacionInstalada = true;
+
+    // Boton permanente para volver al inicio sin reiniciar formularios.
+    SECCIONES.filter(seccion => seccion !== "inicio").forEach(id => {
+      const contenedor = obtenerElemento(id);
+      if (!contenedor || contenedor.querySelector(".volver-menu-principal")) return;
+      const boton = document.createElement("button");
+      boton.type = "button";
+      boton.className = "volver-menu-principal";
+      boton.dataset.seccion = "inicio";
+      boton.setAttribute("aria-label", "Volver al menu principal");
+      boton.textContent = "← Menu principal";
+      contenedor.insertBefore(boton, contenedor.firstChild);
+    });
 
     document.addEventListener("click", function (evento) {
 
