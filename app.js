@@ -4,12 +4,12 @@
 /* =========================================================
    CAMILO ELECTRICPRO RIC
    APLICACION PRINCIPAL E INTEGRACION
-   VERSION 5.2.1
+   VERSION 5.2.2
    ========================================================= */
 
 (function () {
 
-  const VERSION = "5.2.1";
+  const VERSION = "5.2.2";
   const NOMBRE = "Camilo ElectricPro RIC";
   const STORAGE_KEY = "electricpro_seccion_activa";
 
@@ -99,25 +99,58 @@
     return true;
   }
 
+  function instalarBotonesRegreso() {
+
+    SECCIONES.filter(seccion => seccion !== "inicio").forEach(id => {
+      const contenedor = obtenerElemento(id);
+
+      if (
+        !contenedor ||
+        contenedor.querySelector("[data-volver-menu-principal]")
+      ) {
+        return;
+      }
+
+      const boton = document.createElement("button");
+
+      boton.type = "button";
+      boton.className = "volver-menu-principal";
+      boton.dataset.volverMenuPrincipal = "true";
+      boton.setAttribute("aria-label", "Volver al menú principal");
+      boton.textContent = "← Menú principal";
+      boton.style.cssText =
+        "display:inline-flex;align-items:center;gap:8px;" +
+        "margin:0 0 16px;padding:10px 14px;" +
+        "border:1px solid #64748b;border-radius:8px;" +
+        "background:#1e293b;color:#ffffff;" +
+        "font-weight:600;cursor:pointer;";
+
+      // Acción directa: el regreso no depende del manejador
+      // general de navegación ni de los eventos de otros módulos.
+      boton.addEventListener("click", function (evento) {
+        evento.preventDefault();
+        mostrarSeccion("inicio");
+      });
+
+      const encabezado = contenedor.querySelector("h2");
+
+      if (encabezado && encabezado.parentNode === contenedor) {
+        encabezado.insertAdjacentElement("afterend", boton);
+      } else {
+        contenedor.insertBefore(boton, contenedor.firstChild);
+      }
+    });
+  }
+
   function instalarNavegacion() {
 
     if (navegacionInstalada) return;
 
     navegacionInstalada = true;
 
-    // Boton permanente para volver al inicio sin reiniciar formularios.
-    SECCIONES.filter(seccion => seccion !== "inicio").forEach(id => {
-      const contenedor = obtenerElemento(id);
-      if (!contenedor || contenedor.querySelector(".volver-menu-principal")) return;
-      const boton = document.createElement("button");
-      boton.type = "button";
-      boton.className = "volver-menu-principal";
-      boton.dataset.seccion = "inicio";
-      boton.setAttribute("aria-label", "Volver al menú principal");
-      boton.textContent = "← Menú principal";
-      contenedor.insertBefore(boton, contenedor.firstChild);
-    });
+    instalarBotonesRegreso();
 
+    // La navegación del menú principal conserva su comportamiento.
     document.addEventListener("click", function (evento) {
 
       const objetivo = evento.target;
