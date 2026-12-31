@@ -104,6 +104,128 @@
   }
 
   /* =====================================================
+     IDENTIDAD DEL INFORME (CONFIGURACION LOCAL)
+     ===================================================== */
+
+  const CLAVE_IDENTIDAD = "electricpro_informe_identidad_v1";
+  const MAX_LOGO_BYTES = 2 * 1024 * 1024;
+  const TIPOS_LOGO = ["image/png", "image/jpeg"];
+  const POSICIONES_LOGO = ["arriba", "abajo", "izquierda", "derecha", "marca-agua"];
+
+  function leerIdentidad() {
+    const valor = leerAlmacenamiento(CLAVE_IDENTIDAD);
+    if (!valor || typeof valor !== "object") {
+      return { logo: "", posicion: "arriba" };
+    }
+    return {
+      logo: typeof valor.logo === "string" ? valor.logo : "",
+      posicion: POSICIONES_LOGO.includes(valor.posicion) ? valor.posicion : "arriba"
+    };
+  }
+
+  function guardarIdentidad(identidad) {
+    const segura = {
+      logo: typeof identidad.logo === "string" ? identidad.logo : "",
+      posicion: POSICIONES_LOGO.includes(identidad.posicion) ? identidad.posicion : "arriba"
+    };
+    try {
+      localStorage.setItem(CLAVE_IDENTIDAD, JSON.stringify(segura));
+      return true;
+    } catch (error) {
+      console.error("No se pudo guardar la identidad del informe:", error);
+      alert("No se pudo guardar el logotipo. Puede que el almacenamiento esté lleno.");
+      return false;
+    }
+  }
+
+  function actualizarPosicionLogo(posicion) {
+    if (!POSICIONES_LOGO.includes(posicion)) return false;
+    const identidad = leerIdentidad();
+    identidad.posicion = posicion;
+    return guardarIdentidad(identidad);
+  }
+
+  function cargarLogo(archivo) {
+    if (!archivo) return Promise.resolve(false);
+    if (!TIPOS_LOGO.includes(archivo.type)) {
+      alert("Formato no admitido. Selecciona una imagen PNG o JPG/JPEG.");
+      return Promise.resolve(false);
+    }
+    if (archivo.size > MAX_LOGO_BYTES) {
+      alert("El logotipo supera el máximo permitido de 2 MB.");
+      return Promise.resolve(false);
+    }
+
+    return new Promise(resolve => {
+      const lector = new FileReader();
+      lector.onerror = () => {
+        alert("No se pudo leer el archivo del logotipo.");
+        resolve(false);
+      };
+      lector.onload = () => {
+        const imagen = new Image();
+        imagen.onerror = () => {
+          alert("El archivo no contiene una imagen válida.");
+          resolve(false);
+        };
+        imagen.onload = () => {
+          if (!imagen.naturalWidth || !imagen.naturalHeight ||
+              imagen.naturalWidth > 4000 || imagen.naturalHeight > 4000) {
+            alert("La imagen debe tener dimensiones válidas y no superar 4000 × 4000 píxeles.");
+            resolve(false);
+            return;
+          }
+          const identidad = leerIdentidad();
+          identidad.logo = String(lector.result);
+          resolve(guardarIdentidad(identidad));
+        };
+        imagen.src = String(lector.result);
+      };
+      lector.readAsDataURL(archivo);
+    });
+  }
+
+  function eliminarLogo() {
+    const identidad = leerIdentidad();
+    identidad.logo = "";
+    return guardarIdentidad(identidad);
+  }
+
+  function htmlLogoInforme() {
+    const identidad = leerIdentidad();
+    if (!identidad.logo || !/^data:image\\/(png|jpeg);base64,[a-z0-9+/=]+$/i.test(identidad.logo)) {
+      return "";
+    }
+    return '<img class="logo-informe ' + escapar(identidad.posicion) +
+      '" src="' + escapar(identidad.logo) + '" alt="Logotipo del usuario">';
+  }
+
+  function inicializarConfiguracionInforme() {
+    const selector = document.getElementById("posicionLogoInforme");
+    const archivo = document.getElementById("archivoLogoInforme");
+    const estado = document.getElementById("estadoLogoInforme");
+    const quitar = document.getElementById("quitarLogoInforme");
+    if (!selector || !archivo || !estado || !quitar) return;
+
+    const identidad = leerIdentidad();
+    selector.value = identidad.posicion;
+    estado.textContent = identidad.logo ? "Logotipo guardado en este dispositivo." : "Sin logotipo; el informe se mantiene neutral.";
+    selector.addEventListener("change", () => {
+      if (actualizarPosicionLogo(selector.value)) {
+        estado.textContent = "Ubicación guardada.";
+      }
+    });
+    archivo.addEventListener("change", async () => {
+      const ok = await cargarLogo(archivo.files && archivo.files[0]);
+      if (ok) estado.textContent = "Logotipo cargado y guardado en este dispositivo.";
+      archivo.value = "";
+    });
+    quitar.addEventListener("click", () => {
+      if (eliminarLogo()) estado.textContent = "Logotipo eliminado. El informe vuelve al diseño neutral.";
+    });
+  }
+
+  /* =====================================================
      RESPALDO GENERAL
      ===================================================== */
 
@@ -501,6 +623,33 @@
     background: #e8edf4;
   }
 
+  .logo-informe {
+    position: fixed;
+    z-index: 0;
+    object-fit: contain;
+    max-width: 38mm;
+    max-height: 24mm;
+    pointer-events: none;
+  }
+  .logo-informe.arriba {
+    top: 8mm; left: 50%; transform: translateX(-50%);
+  }
+  .logo-informe.abajo {
+    bottom: 8mm; left: 50%; transform: translateX(-50%);
+  }
+  .logo-informe.izquierda {
+    left: 5mm; top: 50%; transform: translateY(-50%);
+    max-width: 20mm; max-height: 35mm;
+  }
+  .logo-informe.derecha {
+    right: 5mm; top: 50%; transform: translateY(-50%);
+    max-width: 20mm; max-height: 35mm;
+  }
+  .logo-informe.marca-agua {
+    top: 50%; left: 50%; transform: translate(-50%, -50%);
+    width: 110mm; height: 110mm; max-width: 65vw; max-height: 65vh;
+    opacity: .10;
+  }
   .nota {
     background: #f2f2f2;
     padding: 12px;
@@ -545,6 +694,8 @@
 </head>
 
 <body>
+
+${htmlLogoInforme()}
 
 <div class="acciones">
   <button onclick="window.print()">
@@ -909,6 +1060,10 @@
 
     construirInforme,
     exportarPDF,
+    cargarLogo,
+    eliminarLogo,
+    actualizarPosicionLogo,
+    inicializarConfiguracionInforme,
     exportarRespaldoJSON,
     exportarMaterialesCSV,
     restaurarRespaldo
