@@ -814,11 +814,22 @@
 
       const estadoAnterior = {};
 
+      // La copia de seguridad debe completarse antes de modificar
+      // cualquier dato. Si una lectura falla, se aborta sin escribir.
       try {
         CLAVES.forEach(clave => {
           estadoAnterior[clave] = localStorage.getItem(clave);
         });
+      } catch (error) {
+        alert(
+          "No se inició la restauración porque no fue posible " +
+          "leer de forma segura los datos actuales. No se modificó " +
+          "ninguna sección. " + error.message
+        );
+        return;
+      }
 
+      try {
         CLAVES.forEach(clave => {
           if (!Object.prototype.hasOwnProperty.call(datos, clave)) {
             return;
@@ -840,18 +851,20 @@
         );
 
       } catch (error) {
+        let errorRecuperacion = null;
 
         try {
           CLAVES.forEach(clave => {
             const anterior = estadoAnterior[clave];
 
-            if (anterior === null || anterior === undefined) {
+            if (anterior === null) {
               localStorage.removeItem(clave);
             } else {
               localStorage.setItem(clave, anterior);
             }
           });
         } catch (errorRestauracion) {
+          errorRecuperacion = errorRestauracion;
           console.error(
             "Error al recuperar los datos anteriores:",
             errorRestauracion
@@ -860,7 +873,11 @@
 
         alert(
           "No se pudo completar la restauración. " +
-          "Se intentó recuperar el almacenamiento anterior. " +
+          (errorRecuperacion
+            ? "ATENCIÓN: también falló la recuperación automática " +
+              "de los datos anteriores. No cierres ni recargues la " +
+              "aplicación y solicita asistencia. "
+            : "Se recuperaron los datos anteriores. ") +
           error.message
         );
       }
