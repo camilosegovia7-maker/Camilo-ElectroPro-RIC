@@ -851,10 +851,12 @@
         );
 
       } catch (error) {
-        let errorRecuperacion = null;
+        const erroresRecuperacion = [];
 
-        try {
-          CLAVES.forEach(clave => {
+        // Recuperar cada clave de forma independiente: un fallo puntual
+        // no debe impedir intentar recuperar las demás secciones.
+        CLAVES.forEach(clave => {
+          try {
             const anterior = estadoAnterior[clave];
 
             if (anterior === null) {
@@ -862,21 +864,21 @@
             } else {
               localStorage.setItem(clave, anterior);
             }
-          });
-        } catch (errorRestauracion) {
-          errorRecuperacion = errorRestauracion;
-          console.error(
-            "Error al recuperar los datos anteriores:",
-            errorRestauracion
-          );
-        }
+          } catch (errorRestauracion) {
+            erroresRecuperacion.push(clave);
+            console.error(
+              "Error al recuperar la sección " + clave + ":",
+              errorRestauracion
+            );
+          }
+        });
 
         alert(
           "No se pudo completar la restauración. " +
-          (errorRecuperacion
-            ? "ATENCIÓN: también falló la recuperación automática " +
-              "de los datos anteriores. No cierres ni recargues la " +
-              "aplicación y solicita asistencia. "
+          (erroresRecuperacion.length
+            ? "ATENCIÓN: no se pudieron recuperar estas secciones: " +
+              erroresRecuperacion.join(", ") +
+              ". No cierres ni recargues la aplicación y solicita asistencia. "
             : "Se recuperaron los datos anteriores. ") +
           error.message
         );
