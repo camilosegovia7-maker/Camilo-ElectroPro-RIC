@@ -4,7 +4,7 @@
 /* =========================================================
    CAMILO ELECTRICPRO RIC
    APLICACION PRINCIPAL E INTEGRACION
-   VERSION 5.2.0
+   VERSION 5.2.1
    ========================================================= */
 
 (function () {
@@ -113,8 +113,8 @@
       boton.type = "button";
       boton.className = "volver-menu-principal";
       boton.dataset.seccion = "inicio";
-      boton.setAttribute("aria-label", "Volver al menu principal");
-      boton.textContent = "← Menu principal";
+      boton.setAttribute("aria-label", "Volver al menú principal");
+      boton.textContent = "← Menú principal";
       contenedor.insertBefore(boton, contenedor.firstChild);
     });
 
