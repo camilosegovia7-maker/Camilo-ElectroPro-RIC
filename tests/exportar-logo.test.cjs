@@ -59,8 +59,8 @@ test("solo permite las cinco ubicaciones admitidas", () => {
 
 test("los márgenes laterales del logotipo se conservan al imprimir", () => {
   const html = exportador.construirInforme();
-  assert.match(html, /@media print[\\s\\S]*body:has\\(\\.logo-informe\\.izquierda\\)[\\s\\S]*margin-left: 38mm/);
-  assert.match(html, /@media print[\\s\\S]*body:has\\(\\.logo-informe\\.derecha\\)[\\s\\S]*margin-right: 38mm/);
+  assert.match(html, /@media print[\s\S]*body:has\(\.logo-informe\.izquierda\)[\s\S]*margin-left: 38mm/);
+  assert.match(html, /@media print[\s\S]*body:has\(\.logo-informe\.derecha\)[\s\S]*margin-right: 38mm/);
 });
 
 test("el logotipo puede quitarse sin alterar los datos del proyecto", () => {
