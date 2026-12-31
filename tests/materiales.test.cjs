@@ -1,0 +1,70 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+
+test("registra el precio unitario al agregar un material y calcula su subtotal", () => {
+  const codigo = fs.readFileSync(
+    path.join(__dirname, "..", "materiales.js"),
+    "utf8"
+  );
+  const almacen = new Map();
+  const campos = {
+    materialNombre: { value: "Cable de cobre" },
+    materialDetalle: { value: "2,5 mm²" },
+    materialCantidad: { value: "2" },
+    materialUnidad: { value: "Metro" },
+    materialPrecio: { value: "1250", focus() {} }
+  };
+  const document = {
+    readyState: "loading",
+    addEventListener() {},
+    getElementById(id) {
+      return campos[id] || null;
+    }
+  };
+  const localStorage = {
+    getItem(key) {
+      return almacen.has(key) ? almacen.get(key) : null;
+    },
+    setItem(key, value) {
+      almacen.set(key, String(value));
+    }
+  };
+  const window = {
+    crypto: { randomUUID: () => "id-prueba" }
+  };
+  const sandbox = {
+    window,
+    document,
+    localStorage,
+    console,
+    alert(message) {
+      throw new Error(message);
+    },
+    Intl,
+    Date
+  };
+
+  vm.runInNewContext(codigo, sandbox, {
+    filename: "materiales.js"
+  });
+
+  assert.equal(window.agregarMaterial(), true);
+
+  const guardado = JSON.parse(almacen.get("electricpro_materiales"));
+  const material = guardado.listas[0].materiales[0];
+
+  assert.equal(material.nombre, "Cable de cobre");
+  assert.equal(material.cantidad, 2);
+  assert.equal(material.precio, 1250);
+  assert.equal(
+    window.MaterialesElectricPro.subtotal(material),
+    2500
+  );
+  assert.equal(window.MaterialesElectricPro.total(), 2500);
+  assert.equal(campos.materialPrecio.value, "0");
+});
