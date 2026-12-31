@@ -144,70 +144,41 @@
      INICIO DE MODULOS
   ========================================= */
 
-  function iniciarModulo(nombre) {
-
-    const modulo = window[nombre];
-
-    if (!modulo) {
-      console.warn("Módulo no disponible:", nombre);
-      return false;
-    }
-
-    try {
-
-      // Las versiones actuales utilizan iniciar().
-      if (typeof modulo.iniciar === "function") {
-
-        modulo.iniciar();
-
-        console.info("Módulo iniciado:", nombre);
-        return true;
-      }
-
-      // Compatibilidad con versiones que utilizan renderizar().
-      if (typeof modulo.renderizar === "function") {
-
-        modulo.renderizar();
-
-        console.info("Módulo iniciado mediante renderizar:", nombre);
-        return true;
-      }
-
-      console.info(
-        "Módulo disponible sin inicializador visual:",
-        nombre
-      );
-
-      return true;
-
-    } catch (error) {
-
-      console.error(
-        "Error iniciando módulo " + nombre + ":",
-        error
-      );
-
-      return false;
-    }
-  }
+  /* =========================================
+     VERIFICACION DE MODULOS
+  ========================================= */
 
   function iniciarModulos() {
 
-    iniciarModulo("ProyectosElectricPro");
+    // Los módulos se inicializan al cargarse sus propios archivos.
+    // La aplicación principal solo verifica su disponibilidad para
+    // evitar ejecutar dos veces sus inicializadores y renderizadores.
+    const modulos = {
+      proyectos: window.ProyectosElectricPro,
+      tableros: window.TablerosElectricPro,
+      materiales: window.MaterialesElectricPro,
+      automatismos: window.AutomatismosElectricPro,
+      instalaciones: window.ModulosElectricPro,
+      motores: window.MotoresPortones,
+      calculos: window.CalculosElectricos,
+      circuitos: window.CircuitosElectricPro,
+      exportacion: window.ExportarElectricPro
+    };
 
-    iniciarModulo("TablerosElectricPro");
+    const faltantes = Object.entries(modulos)
+      .filter(([, modulo]) => !modulo)
+      .map(([nombre]) => nombre);
 
-    iniciarModulo("MaterialesElectricPro");
+    if (faltantes.length) {
+      console.warn(
+        "Módulos no disponibles:",
+        faltantes.join(", ")
+      );
+      return false;
+    }
 
-    iniciarModulo("AutomatismosElectricPro");
-
-    iniciarModulo("ModulosElectricPro");
-
-    iniciarModulo("MotoresPortones");
-
-    // CircuitosElectricPro administra datos y almacenamiento.
-    // No requiere inicializador visual en su versión actual.
-
+    console.info("Todos los módulos están disponibles.");
+    return true;
   }
 
   /* =========================================
