@@ -15,6 +15,8 @@
   let listas = [];
   let listaActiva = null;
   let iniciado = false;
+  let almacenamientoCorrupto = false;
+  let respaldoAlmacenamientoCorrupto = null;
 
   function generarId() {
     return window.crypto && window.crypto.randomUUID
@@ -36,6 +38,8 @@
   }
 
   function guardar() {
+    if (almacenamientoCorrupto) return false;
+
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
         version: VERSION,
@@ -51,10 +55,11 @@
   }
 
   function cargar() {
+    let bruto = null;
+
     try {
-      const datos = JSON.parse(
-        localStorage.getItem(STORAGE_KEY) || "null"
-      );
+      bruto = localStorage.getItem(STORAGE_KEY);
+      const datos = JSON.parse(bruto || "null");
 
       if (Array.isArray(datos)) {
         listas = datos;
@@ -62,16 +67,16 @@
         listas = datos.listas;
         listaActiva = datos.listaActiva || null;
       }
-
     } catch (error) {
-      console.error("Error cargando materiales:", error);
+      almacenamientoCorrupto = true;
+      respaldoAlmacenamientoCorrupto = bruto;
       listas = [];
+      console.error("Los datos de materiales no se pudieron interpretar. Se conserva el contenido original sin sobrescribirlo.", error);
+      return;
     }
 
     listas = listas.filter(lista =>
-      lista &&
-      typeof lista === "object" &&
-      Array.isArray(lista.materiales)
+      lista && typeof lista === "object" && Array.isArray(lista.materiales)
     );
 
     listas.forEach(lista => {
@@ -97,6 +102,23 @@
     }
 
     guardar();
+  }
+
+  function obtenerEstadoAlmacenamiento() {
+    return {
+      recuperacionNecesaria: almacenamientoCorrupto,
+      respaldoDisponible: typeof respaldoAlmacenamientoCorrupto === "string"
+    };
+  }
+
+  function exportarRespaldoCorrupto() {
+    if (typeof respaldoAlmacenamientoCorrupto !== "string") return false;
+    descargarArchivo(
+      respaldoAlmacenamientoCorrupto,
+      "respaldo-materiales-sin-procesar.txt",
+      "text/plain;charset=utf-8"
+    );
+    return true;
   }
 
   function buscarLista(id) {
@@ -559,7 +581,12 @@
     const contenedor = document.getElementById("tablaMateriales");
     const resumen = document.getElementById("contenidoMateriales");
 
-    if (!lista) return;
+    if (!lista) {
+      if (almacenamientoCorrupto && contenedor) {
+        contenedor.innerHTML = "<p role=\"alert\">Los datos guardados de materiales requieren recuperación. No se han sobrescrito. Exporta el respaldo original antes de continuar.</p><button type=\"button\" onclick=\"MaterialesElectricPro.exportarRespaldoCorrupto()\">Exportar respaldo original</button>";
+      }
+      return;
+    }
 
     const filas = lista.materiales.map(material => `
       <tr id="material-row-${escapar(material.id)}">
@@ -725,6 +752,8 @@
     renombrarLista,
     exportarJSON,
     exportarCSV,
+    obtenerEstadoAlmacenamiento,
+    exportarRespaldoCorrupto,
     incorporarATablero,
     renderizar,
     iniciar
