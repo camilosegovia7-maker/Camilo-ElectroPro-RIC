@@ -4,12 +4,14 @@
 /* =========================================================
    CAMILO ELECTRICPRO RIC
    EXPORTACION DE INFORMES Y RESPALDOS
-   VERSION 5.2.0
+   VERSION 5.3.0
    ========================================================= */
 
 (function () {
 
-  const VERSION = "5.2.0";
+  const VERSION = "5.3.0";
+  const LOGO_STORAGE_KEY = "electricpro_identidad_pdf";
+  const POSICIONES_LOGO = ["arriba", "abajo", "izquierda", "derecha", "marca-agua"];
 
   const CLAVES = [
     "electricpro_proyectos",
@@ -101,6 +103,26 @@
 
   function fechaActual() {
     return new Date().toLocaleDateString("es-CL");
+  }
+
+  function esDataUrlLogoValida(valor) {
+    return typeof valor === "string" && /^data:image\/(png|jpeg);base64,[a-z0-9+/]+=*$/i.test(valor);
+  }
+
+  function normalizarConfiguracionLogo(configuracion) {
+    const origen = configuracion && typeof configuracion === "object" ? configuracion : {};
+    return { logo: esDataUrlLogoValida(origen.logo) ? origen.logo : "", posicion: POSICIONES_LOGO.includes(origen.posicion) ? origen.posicion : "arriba" };
+  }
+
+  function obtenerConfiguracionLogo() {
+    try { const valor = localStorage.getItem(LOGO_STORAGE_KEY); return normalizarConfiguracionLogo(valor ? JSON.parse(valor) : null); }
+    catch (error) { console.warn("No se pudo leer la identidad del informe:", error); return { logo: "", posicion: "arriba" }; }
+  }
+
+  function guardarConfiguracionLogo(configuracion) {
+    const normalizada = normalizarConfiguracionLogo(configuracion);
+    try { localStorage.setItem(LOGO_STORAGE_KEY, JSON.stringify(normalizada)); return true; }
+    catch (error) { console.error("No se pudo guardar la identidad del informe:", error); return false; }
   }
 
   /* =====================================================
@@ -424,6 +446,10 @@
     const circuitos = obtenerCircuitos();
 
     const fecha = fechaActual();
+    const configuracionLogo = obtenerConfiguracionLogo();
+    const logoHTML = configuracionLogo.logo
+      ? '<img id="logoInforme" class="logo logo-' + configuracionLogo.posicion + '" src="' + escapar(configuracionLogo.logo) + '" alt="Logotipo del usuario">'
+      : "";
 
     const nombre = proyecto && proyecto.nombre
       ? proyecto.nombre
@@ -463,12 +489,18 @@
 <title>Informe - ${escapar(nombre)}</title>
 
 <style>
-  body {
-    font-family: Arial, sans-serif;
-    color: #222;
-    margin: 28px;
-    line-height: 1.5;
-  }
+  body { font-family: Arial, sans-serif; color: #222; margin: 28px; line-height: 1.5; }
+  .logo { object-fit: contain; max-width: 48mm; max-height: 28mm; }
+  .logo-arriba { display: block; margin: 0 auto 18px; }
+  .logo-abajo { position: fixed; bottom: 5mm; left: 50%; transform: translateX(-50%); }
+  .logo-izquierda, .logo-derecha { position: fixed; top: 50%; width: 22mm; max-height: 48mm; transform: translateY(-50%); }
+  .logo-izquierda { left: 2mm; } .logo-derecha { right: 2mm; }
+  .logo-marca-agua { position: fixed; z-index: 0; left: 50%; top: 50%; width: 125mm; max-width: 72vw; max-height: 72vh; opacity: .10; transform: translate(-50%, -50%); }
+  .contenido-informe { position: relative; z-index: 1; }
+  .configuracion-logo { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; padding: 12px; margin: 0 0 18px; border: 1px solid #cbd5e1; border-radius: 8px; background: #f8fafc; }
+  .configuracion-logo label { display: block; color: #334155; font-size: 12px; font-weight: 600; }
+  .configuracion-logo input, .configuracion-logo select { display: block; max-width: 260px; margin-top: 5px; padding: 7px; }
+  .estado-logo { width: 100%; margin: 0; color: #475569; font-size: 12px; }
 
   h1, h2, h3 {
     color: #17365d;
@@ -546,7 +578,21 @@
 
 <body>
 
-<div class="acciones">
+<div class="acciones configuracion-logo" id="configuracionLogo">
+  <label for="logoArchivo">Logotipo (PNG o JPG/JPEG, máximo 2 MB)
+    <input id="logoArchivo" type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg">
+  </label>
+  <label for="posicionLogo">Ubicación en el informe
+    <select id="posicionLogo">
+      <option value="arriba" ${configuracionLogo.posicion === "arriba" ? "selected" : ""}>Arriba</option>
+      <option value="abajo" ${configuracionLogo.posicion === "abajo" ? "selected" : ""}>Abajo</option>
+      <option value="izquierda" ${configuracionLogo.posicion === "izquierda" ? "selected" : ""}>Izquierda</option>
+      <option value="derecha" ${configuracionLogo.posicion === "derecha" ? "selected" : ""}>Derecha</option>
+      <option value="marca-agua" ${configuracionLogo.posicion === "marca-agua" ? "selected" : ""}>Marca de agua centrada</option>
+    </select>
+  </label>
+  <button type="button" id="quitarLogo">Quitar logotipo</button>
+  <p class="estado-logo" id="estadoLogo">La identidad se guarda localmente en este dispositivo y perfil de aplicación.</p>
   <button onclick="window.print()">
     Imprimir o guardar como PDF
   </button>
@@ -556,6 +602,9 @@
   </button>
 </div>
 
+${logoHTML}
+
+<div class="contenido-informe">
 <h1>Informe técnico de instalación eléctrica</h1>
 
 <h2>Antecedentes del trabajo</h2>
@@ -609,6 +658,45 @@
 <footer>
   <p>Documento generado: ${escapar(fecha)}</p>
 </footer>
+</div>
+
+<script>
+(function () {
+  const archivo = document.getElementById("logoArchivo");
+  const posicion = document.getElementById("posicionLogo");
+  const quitar = document.getElementById("quitarLogo");
+  const estado = document.getElementById("estadoLogo");
+  function cargar() {
+    try { const c = JSON.parse(localStorage.getItem("electricpro_identidad_pdf") || "{}"); return { logo: typeof c.logo === "string" && /^data:image\/(png|jpeg);base64,[a-z0-9+/]+=*$/i.test(c.logo) ? c.logo : "", posicion: ["arriba","abajo","izquierda","derecha","marca-agua"].includes(c.posicion) ? c.posicion : "arriba" }; }
+    catch (_) { return { logo: "", posicion: "arriba" }; }
+  }
+  function guardar(logo) {
+    const c = { logo: logo || "", posicion: posicion.value };
+    try {
+      localStorage.setItem("electricpro_identidad_pdf", JSON.stringify(c));
+      let img = document.getElementById("logoInforme");
+      if (c.logo) {
+        if (!img) { img = document.createElement("img"); img.id = "logoInforme"; img.alt = "Logotipo del usuario"; document.querySelector(".contenido-informe").prepend(img); }
+        img.src = c.logo; img.className = "logo logo-" + c.posicion;
+      } else if (img) { img.remove(); }
+      estado.textContent = c.logo ? "Logotipo guardado en este dispositivo." : "Sin logotipo: se mantiene el informe neutral.";
+      return true;
+    } catch (_) { estado.textContent = "No se pudo guardar. Prueba con una imagen más pequeña."; return false; }
+  }
+  posicion.addEventListener("change", function () { guardar(cargar().logo); });
+  archivo.addEventListener("change", function () {
+    const f = archivo.files && archivo.files[0]; if (!f) return;
+    if (!["image/png","image/jpeg"].includes(f.type) || f.size > 2 * 1024 * 1024) { estado.textContent = "Formato no admitido o archivo superior a 2 MB. Usa PNG o JPG/JPEG."; archivo.value = ""; return; }
+    const lector = new FileReader();
+    lector.onload = function () { if (typeof lector.result !== "string" || !/^data:image\/(png|jpeg);base64,[a-z0-9+/]+=*$/i.test(lector.result)) { estado.textContent = "No se pudo validar la imagen."; return; } guardar(lector.result); };
+    lector.onerror = function () { estado.textContent = "No se pudo leer la imagen seleccionada."; };
+    lector.readAsDataURL(f);
+  });
+  quitar.addEventListener("click", function () { archivo.value = ""; guardar(""); });
+  const inicial = cargar(); posicion.value = inicial.posicion;
+  const img = document.getElementById("logoInforme"); if (img && inicial.logo) img.className = "logo logo-" + inicial.posicion;
+})();
+</script>
 
 </body>
 </html>
@@ -909,6 +997,10 @@
 
     construirInforme,
     exportarPDF,
+    esDataUrlLogoValida,
+    normalizarConfiguracionLogo,
+    obtenerConfiguracionLogo,
+    guardarConfiguracionLogo,
     exportarRespaldoJSON,
     exportarMaterialesCSV,
     restaurarRespaldo
