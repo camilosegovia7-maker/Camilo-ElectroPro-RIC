@@ -15,6 +15,8 @@
   let proyectos = [];
   let proyectoActivo = null;
   let iniciado = false;
+  let almacenamientoCorrupto = false;
+  let respaldoAlmacenamientoCorrupto = null;
 
   function generarId() {
     return window.crypto && crypto.randomUUID
@@ -61,6 +63,8 @@
   }
 
   function guardarDatos() {
+    if (almacenamientoCorrupto) return false;
+
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
         version: VERSION,
@@ -83,32 +87,49 @@
   }
 
   function cargarDatos() {
+    let bruto = null;
+
     try {
-      const datos = JSON.parse(
-        localStorage.getItem(STORAGE_KEY) || "null"
-      );
+      bruto = localStorage.getItem(STORAGE_KEY);
+      const datos = JSON.parse(bruto || "null");
 
       if (Array.isArray(datos)) {
         proyectos = datos.map(normalizarProyecto);
-
       } else if (datos && Array.isArray(datos.proyectos)) {
         proyectos = datos.proyectos.map(normalizarProyecto);
         proyectoActivo = datos.proyectoActivo || null;
       }
-
     } catch (error) {
-      console.error("Error cargando proyectos:", error);
+      almacenamientoCorrupto = true;
+      respaldoAlmacenamientoCorrupto = bruto;
       proyectos = [];
       proyectoActivo = null;
+      console.error("Los datos de proyectos no se pudieron interpretar. Se conserva el contenido original sin sobrescribirlo.", error);
+      return;
     }
 
     if (!proyectos.some(p => p.id === proyectoActivo)) {
-      proyectoActivo = proyectos.length
-        ? proyectos[0].id
-        : null;
+      proyectoActivo = proyectos.length ? proyectos[0].id : null;
     }
 
     guardarDatos();
+  }
+
+  function obtenerEstadoAlmacenamiento() {
+    return {
+      recuperacionNecesaria: almacenamientoCorrupto,
+      respaldoDisponible: typeof respaldoAlmacenamientoCorrupto === "string"
+    };
+  }
+
+  function exportarRespaldoCorrupto() {
+    if (typeof respaldoAlmacenamientoCorrupto !== "string") return false;
+    descargar(
+      respaldoAlmacenamientoCorrupto,
+      "respaldo-proyectos-sin-procesar.txt",
+      "text/plain;charset=utf-8"
+    );
+    return true;
   }
 
   function obtenerProyecto(id) {
@@ -647,6 +668,11 @@
 
     if (!contenedor) return;
 
+    if (almacenamientoCorrupto) {
+      contenedor.innerHTML = "<p role=\"alert\">Los datos guardados de proyectos requieren recuperación. No se han sobrescrito. Exporta el respaldo original antes de continuar.</p><button type=\"button\" onclick=\"ProyectosElectricPro.exportarRespaldoCorrupto()\">Exportar respaldo original</button>";
+      return;
+    }
+
     if (!proyectos.length) {
       contenedor.innerHTML =
         "<p>No hay proyectos registrados todavía.</p>";
@@ -766,6 +792,8 @@
 
     exportarJSON,
     importarJSON,
+    obtenerEstadoAlmacenamiento,
+    exportarRespaldoCorrupto,
     limpiarFormulario
   };
 
