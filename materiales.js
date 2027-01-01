@@ -130,6 +130,7 @@
   }
 
   function crearLista(nombre) {
+    if (almacenamientoCorrupto) return null;
     const lista = {
       id: generarId(),
       nombre: nombre || "Nueva lista",
@@ -148,6 +149,7 @@
   }
 
   function seleccionarLista(id) {
+    if (almacenamientoCorrupto) return false;
     if (!buscarLista(id)) return false;
 
     listaActiva = id;
@@ -159,6 +161,7 @@
   }
 
   function duplicarLista(id) {
+    if (almacenamientoCorrupto) return null;
     const original = buscarLista(id || listaActiva);
     if (!original) return false;
 
@@ -184,6 +187,7 @@
   }
 
   function eliminarLista(id) {
+    if (almacenamientoCorrupto) return false;
     if (listas.length <= 1) {
       alert("Debe existir al menos una lista de materiales.");
       return false;
@@ -206,6 +210,7 @@
   }
 
   function agregar(material) {
+    if (almacenamientoCorrupto) return false;
     const lista = listaActual();
     if (!lista) return false;
 
@@ -251,6 +256,7 @@
   }
 
   function eliminar(materialId) {
+    if (almacenamientoCorrupto) return false;
     const lista = listaActual();
     if (!lista) return false;
 
@@ -271,6 +277,7 @@
   }
 
   function actualizar(materialId, cambios = {}) {
+    if (almacenamientoCorrupto) return false;
     const lista = listaActual();
     if (!lista) return false;
 
@@ -355,6 +362,7 @@
   }
 
   function agregarMaterial() {
+    if (almacenamientoCorrupto) return false;
     const nombre = document.getElementById("materialNombre");
     const detalle = document.getElementById("materialDetalle");
     const cantidad = document.getElementById("materialCantidad");
@@ -386,6 +394,7 @@
   }
 
   function guardarEdicion(materialId) {
+    if (almacenamientoCorrupto) return false;
     const fila = document.getElementById(
       "material-row-" + materialId
     );
@@ -429,6 +438,7 @@
      ========================================================= */
 
   function incorporarATablero(materialId, tableroId, cantidad) {
+    if (almacenamientoCorrupto) return false;
     const lista = listaActual();
 
     if (!lista) return false;
@@ -488,6 +498,7 @@
   }
 
   function renombrarLista(nombre) {
+    if (almacenamientoCorrupto) return false;
     const lista = listaActual();
 
     if (!lista || !String(nombre).trim()) return false;
