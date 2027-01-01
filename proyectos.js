@@ -141,6 +141,7 @@
   }
 
   function crear(datos) {
+    if (almacenamientoCorrupto) return null;
     datos = datos || {};
 
     const nombre = String(datos.nombre || "").trim();
@@ -183,6 +184,7 @@
   }
 
   function guardarProyecto() {
+    if (almacenamientoCorrupto) return false;
     const campoNombre = document.getElementById("nombreProyecto");
     const campoCliente = document.getElementById("cliente");
     const campoUbicacion = document.getElementById("ubicacion");
@@ -240,6 +242,7 @@
   }
 
   function actualizar(id, cambios = {}) {
+    if (almacenamientoCorrupto) return false;
     const proyecto = obtenerProyecto(id);
     if (!proyecto) return false;
 
@@ -288,6 +291,7 @@
   }
 
   function seleccionar(id) {
+    if (almacenamientoCorrupto) return false;
     const proyecto = obtenerProyecto(id);
     if (!proyecto) return false;
 
@@ -342,6 +346,7 @@
   }
 
   function duplicar(id) {
+    if (almacenamientoCorrupto) return null;
     const original = obtenerProyecto(id || proyectoActivo);
 
     if (!original) return false;
@@ -378,6 +383,7 @@
   }
 
   function eliminar(id) {
+    if (almacenamientoCorrupto) return false;
     const proyecto = obtenerProyecto(id);
     if (!proyecto) return false;
 
@@ -418,6 +424,7 @@
   }
 
   function cambiarEstado(id, estado) {
+    if (almacenamientoCorrupto) return false;
     return actualizar(id, { estado });
   }
 
@@ -426,6 +433,7 @@
      ========================================================= */
 
   function vincularTablero(proyectoId, tableroId) {
+    if (almacenamientoCorrupto) return false;
     const proyecto = obtenerProyecto(proyectoId);
     const modulo = window.TablerosElectricPro;
 
@@ -454,6 +462,7 @@
   }
 
   function desvincularTablero(proyectoId, tableroId) {
+    if (almacenamientoCorrupto) return false;
     const proyecto = obtenerProyecto(proyectoId);
     if (!proyecto) return false;
 
@@ -477,6 +486,7 @@
   }
 
   function vincularListaMateriales(proyectoId, listaId) {
+    if (almacenamientoCorrupto) return false;
     const proyecto = obtenerProyecto(proyectoId);
     const modulo = window.MaterialesElectricPro;
 
@@ -505,6 +515,7 @@
   }
 
   function desvincularListaMateriales(proyectoId, listaId) {
+    if (almacenamientoCorrupto) return false;
     const proyecto = obtenerProyecto(proyectoId);
     if (!proyecto) return false;
 
@@ -593,6 +604,7 @@
   }
 
   function importarJSON(archivo) {
+    if (almacenamientoCorrupto) return false;
     if (!archivo) return false;
 
     const lector = new FileReader();
