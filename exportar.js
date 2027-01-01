@@ -492,7 +492,7 @@
   body { font-family: Arial, sans-serif; color: #222; margin: 28px; line-height: 1.5; }
   .logo { object-fit: contain; max-width: 48mm; max-height: 28mm; }
   .logo-arriba { display: block; margin: 0 auto 18px; }
-  .logo-abajo { display: block; margin: 24px auto 0; }
+  .logo-abajo { position: fixed; bottom: 5mm; left: 50%; transform: translateX(-50%); }
   .logo-izquierda, .logo-derecha { position: fixed; top: 50%; width: 22mm; max-height: 48mm; transform: translateY(-50%); }
   .logo-izquierda { left: 2mm; } .logo-derecha { right: 2mm; }
   .logo-marca-agua { position: fixed; z-index: 0; left: 50%; top: 50%; width: 125mm; max-width: 72vw; max-height: 72vh; opacity: .10; transform: translate(-50%, -50%); }
