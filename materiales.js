@@ -116,23 +116,32 @@
       fechaActualizacion: new Date().toISOString()
     };
 
+    const activaAnterior = listaActiva;
     listas.push(lista);
     listaActiva = lista.id;
 
-    guardar();
-    renderizar();
+    if (!guardar()) {
+      listas.pop();
+      listaActiva = activaAnterior;
+      return null;
+    }
 
+    renderizar();
     return lista;
   }
 
   function seleccionarLista(id) {
     if (!buscarLista(id)) return false;
 
+    const activaAnterior = listaActiva;
     listaActiva = id;
 
-    guardar();
-    renderizar();
+    if (!guardar()) {
+      listaActiva = activaAnterior;
+      return false;
+    }
 
+    renderizar();
     return true;
   }
 
@@ -152,12 +161,17 @@
       id: generarId()
     }));
 
+    const activaAnterior = listaActiva;
     listas.push(copia);
     listaActiva = copia.id;
 
-    guardar();
-    renderizar();
+    if (!guardar()) {
+      listas.pop();
+      listaActiva = activaAnterior;
+      return false;
+    }
 
+    renderizar();
     return copia;
   }
 
@@ -167,19 +181,24 @@
       return false;
     }
 
-    const anterior = listas.length;
+    const listasAnteriores = listas;
+    const activaAnterior = listaActiva;
 
     listas = listas.filter(lista => lista.id !== id);
 
-    if (listas.length === anterior) return false;
+    if (listas.length === listasAnteriores.length) return false;
 
     if (!buscarLista(listaActiva)) {
       listaActiva = listas[0].id;
     }
 
-    guardar();
-    renderizar();
+    if (!guardar()) {
+      listas = listasAnteriores;
+      listaActiva = activaAnterior;
+      return false;
+    }
 
+    renderizar();
     return true;
   }
 
@@ -479,12 +498,19 @@
 
     if (!lista || !String(nombre).trim()) return false;
 
+    const nombreAnterior = lista.nombre;
+    const fechaAnterior = lista.fechaActualizacion;
+
     lista.nombre = String(nombre).trim();
     lista.fechaActualizacion = new Date().toISOString();
 
-    guardar();
-    renderizar();
+    if (!guardar()) {
+      lista.nombre = nombreAnterior;
+      lista.fechaActualizacion = fechaAnterior;
+      return false;
+    }
 
+    renderizar();
     return true;
   }
 

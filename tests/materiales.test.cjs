@@ -144,3 +144,93 @@ test("no elimina un material de memoria si falla la persistencia", () => {
     "material-1"
   );
 });
+
+
+test("revierte operaciones de listas cuando falla el almacenamiento", () => {
+  const codigo = fs.readFileSync(
+    path.join(__dirname, "..", "materiales.js"),
+    "utf8"
+  );
+  const listasIniciales = [
+    {
+      id: "lista-1",
+      nombre: "Lista uno",
+      fechaCreacion: "2026-12-31T00:00:00.000Z",
+      fechaActualizacion: "2026-12-31T00:00:00.000Z",
+      materiales: []
+    },
+    {
+      id: "lista-2",
+      nombre: "Lista dos",
+      fechaCreacion: "2026-12-31T00:00:00.000Z",
+      fechaActualizacion: "2026-12-31T00:00:00.000Z",
+      materiales: []
+    }
+  ];
+  const almacen = new Map([
+    ["electricpro_materiales", JSON.stringify({
+      version: "5.1.0",
+      listaActiva: "lista-1",
+      listas: listasIniciales
+    })]
+  ]);
+  let bloquearEscritura = false;
+  let siguienteId = 0;
+  const localStorage = {
+    getItem(key) {
+      return almacen.has(key) ? almacen.get(key) : null;
+    },
+    setItem(key, value) {
+      if (bloquearEscritura) throw new Error("Almacenamiento lleno");
+      almacen.set(key, String(value));
+    }
+  };
+  const document = {
+    readyState: "loading",
+    addEventListener() {},
+    getElementById() { return null; }
+  };
+  const window = {
+    crypto: { randomUUID: () => "nuevo-id-" + (++siguienteId) }
+  };
+  const sandbox = {
+    window,
+    document,
+    localStorage,
+    console,
+    alert() {},
+    Intl,
+    Date
+  };
+
+  vm.runInNewContext(codigo, sandbox, {
+    filename: "materiales.js"
+  });
+
+  const modulo = window.MaterialesElectricPro;
+  const estadoPersistido = almacen.get("electricpro_materiales");
+  bloquearEscritura = true;
+
+  assert.equal(modulo.renombrarLista("Nombre no guardado"), false);
+  assert.equal(modulo.obtenerListaActual().nombre, "Lista uno");
+
+  assert.equal(modulo.seleccionarLista("lista-2"), false);
+  assert.equal(modulo.obtenerListaActual().id, "lista-1");
+
+  assert.equal(modulo.duplicarLista("lista-1"), false);
+  assert.equal(modulo.listar().length, 2);
+  assert.equal(modulo.obtenerListaActual().id, "lista-1");
+
+  assert.equal(modulo.crearLista("Nueva lista"), null);
+  assert.equal(modulo.listar().length, 2);
+  assert.equal(modulo.obtenerListaActual().id, "lista-1");
+
+  assert.equal(modulo.eliminarLista("lista-2"), false);
+  assert.equal(modulo.listar().length, 2);
+  assert.equal(modulo.obtenerListaActual().id, "lista-1");
+
+  assert.equal(
+    almacen.get("electricpro_materiales"),
+    estadoPersistido
+  );
+});
