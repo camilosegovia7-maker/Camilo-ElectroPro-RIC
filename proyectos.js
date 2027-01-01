@@ -15,6 +15,8 @@
   let proyectos = [];
   let proyectoActivo = null;
   let iniciado = false;
+  let almacenamientoCorrupto = false;
+  let respaldoAlmacenamientoCorrupto = null;
 
   function generarId() {
     return window.crypto && crypto.randomUUID
@@ -61,6 +63,8 @@
   }
 
   function guardarDatos() {
+    if (almacenamientoCorrupto) return false;
+
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
         version: VERSION,
@@ -83,32 +87,49 @@
   }
 
   function cargarDatos() {
+    let bruto = null;
+
     try {
-      const datos = JSON.parse(
-        localStorage.getItem(STORAGE_KEY) || "null"
-      );
+      bruto = localStorage.getItem(STORAGE_KEY);
+      const datos = JSON.parse(bruto || "null");
 
       if (Array.isArray(datos)) {
         proyectos = datos.map(normalizarProyecto);
-
       } else if (datos && Array.isArray(datos.proyectos)) {
         proyectos = datos.proyectos.map(normalizarProyecto);
         proyectoActivo = datos.proyectoActivo || null;
       }
-
     } catch (error) {
-      console.error("Error cargando proyectos:", error);
+      almacenamientoCorrupto = true;
+      respaldoAlmacenamientoCorrupto = bruto;
       proyectos = [];
       proyectoActivo = null;
+      console.error("Los datos de proyectos no se pudieron interpretar. Se conserva el contenido original sin sobrescribirlo.", error);
+      return;
     }
 
     if (!proyectos.some(p => p.id === proyectoActivo)) {
-      proyectoActivo = proyectos.length
-        ? proyectos[0].id
-        : null;
+      proyectoActivo = proyectos.length ? proyectos[0].id : null;
     }
 
     guardarDatos();
+  }
+
+  function obtenerEstadoAlmacenamiento() {
+    return {
+      recuperacionNecesaria: almacenamientoCorrupto,
+      respaldoDisponible: typeof respaldoAlmacenamientoCorrupto === "string"
+    };
+  }
+
+  function exportarRespaldoCorrupto() {
+    if (typeof respaldoAlmacenamientoCorrupto !== "string") return false;
+    descargar(
+      respaldoAlmacenamientoCorrupto,
+      "respaldo-proyectos-sin-procesar.txt",
+      "text/plain;charset=utf-8"
+    );
+    return true;
   }
 
   function obtenerProyecto(id) {
@@ -120,6 +141,7 @@
   }
 
   function crear(datos) {
+    if (almacenamientoCorrupto) return null;
     datos = datos || {};
 
     const nombre = String(datos.nombre || "").trim();
@@ -162,6 +184,7 @@
   }
 
   function guardarProyecto() {
+    if (almacenamientoCorrupto) return false;
     const campoNombre = document.getElementById("nombreProyecto");
     const campoCliente = document.getElementById("cliente");
     const campoUbicacion = document.getElementById("ubicacion");
@@ -219,6 +242,7 @@
   }
 
   function actualizar(id, cambios = {}) {
+    if (almacenamientoCorrupto) return false;
     const proyecto = obtenerProyecto(id);
     if (!proyecto) return false;
 
@@ -267,6 +291,7 @@
   }
 
   function seleccionar(id) {
+    if (almacenamientoCorrupto) return false;
     const proyecto = obtenerProyecto(id);
     if (!proyecto) return false;
 
@@ -321,6 +346,7 @@
   }
 
   function duplicar(id) {
+    if (almacenamientoCorrupto) return null;
     const original = obtenerProyecto(id || proyectoActivo);
 
     if (!original) return false;
@@ -357,6 +383,7 @@
   }
 
   function eliminar(id) {
+    if (almacenamientoCorrupto) return false;
     const proyecto = obtenerProyecto(id);
     if (!proyecto) return false;
 
@@ -397,6 +424,7 @@
   }
 
   function cambiarEstado(id, estado) {
+    if (almacenamientoCorrupto) return false;
     return actualizar(id, { estado });
   }
 
@@ -405,6 +433,7 @@
      ========================================================= */
 
   function vincularTablero(proyectoId, tableroId) {
+    if (almacenamientoCorrupto) return false;
     const proyecto = obtenerProyecto(proyectoId);
     const modulo = window.TablerosElectricPro;
 
@@ -433,6 +462,7 @@
   }
 
   function desvincularTablero(proyectoId, tableroId) {
+    if (almacenamientoCorrupto) return false;
     const proyecto = obtenerProyecto(proyectoId);
     if (!proyecto) return false;
 
@@ -456,6 +486,7 @@
   }
 
   function vincularListaMateriales(proyectoId, listaId) {
+    if (almacenamientoCorrupto) return false;
     const proyecto = obtenerProyecto(proyectoId);
     const modulo = window.MaterialesElectricPro;
 
@@ -484,6 +515,7 @@
   }
 
   function desvincularListaMateriales(proyectoId, listaId) {
+    if (almacenamientoCorrupto) return false;
     const proyecto = obtenerProyecto(proyectoId);
     if (!proyecto) return false;
 
@@ -572,6 +604,7 @@
   }
 
   function importarJSON(archivo) {
+    if (almacenamientoCorrupto) return false;
     if (!archivo) return false;
 
     const lector = new FileReader();
@@ -646,6 +679,11 @@
     const contenedor = document.getElementById("listaProyectos");
 
     if (!contenedor) return;
+
+    if (almacenamientoCorrupto) {
+      contenedor.innerHTML = "<p role=\"alert\">Los datos guardados de proyectos requieren recuperación. No se han sobrescrito. Exporta el respaldo original antes de continuar.</p><button type=\"button\" onclick=\"ProyectosElectricPro.exportarRespaldoCorrupto()\">Exportar respaldo original</button>";
+      return;
+    }
 
     if (!proyectos.length) {
       contenedor.innerHTML =
@@ -766,6 +804,8 @@
 
     exportarJSON,
     importarJSON,
+    obtenerEstadoAlmacenamiento,
+    exportarRespaldoCorrupto,
     limpiarFormulario
   };
 

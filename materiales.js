@@ -15,6 +15,8 @@
   let listas = [];
   let listaActiva = null;
   let iniciado = false;
+  let almacenamientoCorrupto = false;
+  let respaldoAlmacenamientoCorrupto = null;
 
   function generarId() {
     return window.crypto && window.crypto.randomUUID
@@ -36,6 +38,8 @@
   }
 
   function guardar() {
+    if (almacenamientoCorrupto) return false;
+
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
         version: VERSION,
@@ -51,10 +55,11 @@
   }
 
   function cargar() {
+    let bruto = null;
+
     try {
-      const datos = JSON.parse(
-        localStorage.getItem(STORAGE_KEY) || "null"
-      );
+      bruto = localStorage.getItem(STORAGE_KEY);
+      const datos = JSON.parse(bruto || "null");
 
       if (Array.isArray(datos)) {
         listas = datos;
@@ -62,16 +67,16 @@
         listas = datos.listas;
         listaActiva = datos.listaActiva || null;
       }
-
     } catch (error) {
-      console.error("Error cargando materiales:", error);
+      almacenamientoCorrupto = true;
+      respaldoAlmacenamientoCorrupto = bruto;
       listas = [];
+      console.error("Los datos de materiales no se pudieron interpretar. Se conserva el contenido original sin sobrescribirlo.", error);
+      return;
     }
 
     listas = listas.filter(lista =>
-      lista &&
-      typeof lista === "object" &&
-      Array.isArray(lista.materiales)
+      lista && typeof lista === "object" && Array.isArray(lista.materiales)
     );
 
     listas.forEach(lista => {
@@ -99,6 +104,23 @@
     guardar();
   }
 
+  function obtenerEstadoAlmacenamiento() {
+    return {
+      recuperacionNecesaria: almacenamientoCorrupto,
+      respaldoDisponible: typeof respaldoAlmacenamientoCorrupto === "string"
+    };
+  }
+
+  function exportarRespaldoCorrupto() {
+    if (typeof respaldoAlmacenamientoCorrupto !== "string") return false;
+    descargarArchivo(
+      respaldoAlmacenamientoCorrupto,
+      "respaldo-materiales-sin-procesar.txt",
+      "text/plain;charset=utf-8"
+    );
+    return true;
+  }
+
   function buscarLista(id) {
     return listas.find(lista => lista.id === id) || null;
   }
@@ -108,6 +130,7 @@
   }
 
   function crearLista(nombre) {
+    if (almacenamientoCorrupto) return null;
     const lista = {
       id: generarId(),
       nombre: nombre || "Nueva lista",
@@ -126,6 +149,7 @@
   }
 
   function seleccionarLista(id) {
+    if (almacenamientoCorrupto) return false;
     if (!buscarLista(id)) return false;
 
     listaActiva = id;
@@ -137,6 +161,7 @@
   }
 
   function duplicarLista(id) {
+    if (almacenamientoCorrupto) return null;
     const original = buscarLista(id || listaActiva);
     if (!original) return false;
 
@@ -162,6 +187,7 @@
   }
 
   function eliminarLista(id) {
+    if (almacenamientoCorrupto) return false;
     if (listas.length <= 1) {
       alert("Debe existir al menos una lista de materiales.");
       return false;
@@ -184,6 +210,7 @@
   }
 
   function agregar(material) {
+    if (almacenamientoCorrupto) return false;
     const lista = listaActual();
     if (!lista) return false;
 
@@ -229,6 +256,7 @@
   }
 
   function eliminar(materialId) {
+    if (almacenamientoCorrupto) return false;
     const lista = listaActual();
     if (!lista) return false;
 
@@ -249,6 +277,7 @@
   }
 
   function actualizar(materialId, cambios = {}) {
+    if (almacenamientoCorrupto) return false;
     const lista = listaActual();
     if (!lista) return false;
 
@@ -333,6 +362,7 @@
   }
 
   function agregarMaterial() {
+    if (almacenamientoCorrupto) return false;
     const nombre = document.getElementById("materialNombre");
     const detalle = document.getElementById("materialDetalle");
     const cantidad = document.getElementById("materialCantidad");
@@ -364,6 +394,7 @@
   }
 
   function guardarEdicion(materialId) {
+    if (almacenamientoCorrupto) return false;
     const fila = document.getElementById(
       "material-row-" + materialId
     );
@@ -407,6 +438,7 @@
      ========================================================= */
 
   function incorporarATablero(materialId, tableroId, cantidad) {
+    if (almacenamientoCorrupto) return false;
     const lista = listaActual();
 
     if (!lista) return false;
@@ -466,6 +498,7 @@
   }
 
   function renombrarLista(nombre) {
+    if (almacenamientoCorrupto) return false;
     const lista = listaActual();
 
     if (!lista || !String(nombre).trim()) return false;
@@ -559,7 +592,12 @@
     const contenedor = document.getElementById("tablaMateriales");
     const resumen = document.getElementById("contenidoMateriales");
 
-    if (!lista) return;
+    if (!lista) {
+      if (almacenamientoCorrupto && contenedor) {
+        contenedor.innerHTML = "<p role=\"alert\">Los datos guardados de materiales requieren recuperación. No se han sobrescrito. Exporta el respaldo original antes de continuar.</p><button type=\"button\" onclick=\"MaterialesElectricPro.exportarRespaldoCorrupto()\">Exportar respaldo original</button>";
+      }
+      return;
+    }
 
     const filas = lista.materiales.map(material => `
       <tr id="material-row-${escapar(material.id)}">
@@ -725,6 +763,8 @@
     renombrarLista,
     exportarJSON,
     exportarCSV,
+    obtenerEstadoAlmacenamiento,
+    exportarRespaldoCorrupto,
     incorporarATablero,
     renderizar,
     iniciar
